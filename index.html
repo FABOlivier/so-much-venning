@@ -1,0 +1,1224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>So much VENNING!</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f6f5f1;
+    --panel: #ffffff;
+    --border: #e2ded2;
+    --border-strong: #c7c2b4;
+    --text-primary: #17160f;
+    --text-secondary: #6b6a63;
+    --accent: #0f6e56;
+    --accent-bg: #e1f5ee;
+    --accent-text: #085041;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text-primary);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    padding: 3rem 1.5rem 4rem;
+    font-size: 16px;
+  }
+  .page {
+    max-width: 980px;
+    margin: 0 auto;
+  }
+  .site-title {
+    font-size: 42px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    margin: 0 0 0.2rem;
+    text-align: center;
+  }
+  .site-subtitle {
+    text-align: center;
+    color: var(--text-secondary);
+    font-size: 17px;
+    margin: 0 0 2.25rem;
+    font-weight: 500;
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 1.75rem 2rem;
+    margin-bottom: 1.5rem;
+  }
+  .card h2 {
+    font-size: 20px;
+    font-weight: 700;
+    margin: 0 0 1.25rem;
+  }
+  .panel-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1.5rem 2rem;
+  }
+  .control-group label.group-label {
+    display: block;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    margin-bottom: 8px;
+  }
+  .segmented {
+    display: inline-flex;
+    border: 1.5px solid var(--border-strong);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  .segmented-btn {
+    border: none;
+    background: var(--panel);
+    color: var(--text-primary);
+    padding: 9px 16px;
+    font-size: 14px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+  }
+  .segmented-btn + .segmented-btn {
+    border-left: 1.5px solid var(--border-strong);
+  }
+  .segmented-btn.active {
+    background: var(--text-primary);
+    color: #fff;
+  }
+  select, input[type="text"] {
+    width: 100%;
+    padding: 9px 12px;
+    border: 1.5px solid var(--border-strong);
+    border-radius: 10px;
+    background: var(--panel);
+    color: var(--text-primary);
+    font-family: inherit;
+    font-size: 14px;
+  }
+  select:focus, input[type="text"]:focus, textarea:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-bg);
+  }
+  .border-controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .checkbox-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .checkbox-label input { width: 16px; height: 16px; }
+  input[type="range"] { flex: 1; min-width: 90px; }
+  #borderThicknessLabel {
+    font-size: 13px;
+    color: var(--text-secondary);
+    min-width: 34px;
+  }
+  .color-inputs {
+    display: flex;
+    gap: 1.25rem;
+    flex-wrap: wrap;
+  }
+  .color-inputs label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    font-weight: 500;
+  }
+  .color-inputs input[type="color"] {
+    width: 40px;
+    height: 32px;
+    padding: 0;
+    border: 1.5px solid var(--border-strong);
+    border-radius: 8px;
+    cursor: pointer;
+  }
+  .wand-row {
+    display: flex;
+    justify-content: flex-start;
+    margin-top: 10px;
+  }
+  .wand-btn {
+    border: 1.5px solid var(--border-strong);
+    border-radius: 8px;
+    background: var(--panel);
+    font-size: 13px;
+    font-weight: 600;
+    font-family: inherit;
+    color: var(--text-primary);
+    cursor: pointer;
+    padding: 8px 16px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .wand-btn:hover {
+    border-color: var(--accent);
+    background: var(--accent-bg);
+  }
+  .field-label-h2 {
+    font-size: 20px;
+    font-weight: 700;
+    margin: 0 0 1rem;
+  }
+  .name-input {
+    width: 100%;
+    padding: 12px 16px;
+    border: 1.5px solid var(--border-strong);
+    border-radius: 10px;
+    background: var(--panel);
+    color: var(--text-primary);
+    font-size: 20px;
+    font-weight: 600;
+    font-family: inherit;
+    margin-bottom: 1.5rem;
+  }
+  .columns {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.25rem;
+  }
+  .columns.three-col {
+    grid-template-columns: 1fr 1fr 1fr;
+  }
+  .col label.sub-label {
+    display: block;
+    font-size: 13px;
+    font-weight: 500;
+    margin-bottom: 6px;
+    color: var(--text-secondary);
+  }
+  .list-name-input {
+    width: 100%;
+    padding: 8px 12px;
+    border: 1.5px solid var(--border-strong);
+    border-radius: 8px;
+    background: var(--panel);
+    color: var(--text-primary);
+    font-size: 14px;
+    font-family: inherit;
+    margin-bottom: 10px;
+  }
+  .count-badge {
+    float: right;
+    font-weight: 400;
+    color: var(--text-secondary);
+  }
+  textarea {
+    width: 100%;
+    height: 200px;
+    resize: vertical;
+    padding: 10px 12px;
+    border: 1.5px solid var(--border-strong);
+    border-radius: 10px;
+    background: var(--panel);
+    color: var(--text-primary);
+    font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+  .options {
+    display: flex;
+    align-items: center;
+    gap: 1.75rem;
+    margin: 1.25rem 0 1.5rem;
+    font-size: 14px;
+    color: var(--text-secondary);
+    flex-wrap: wrap;
+  }
+  .options label {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    cursor: pointer;
+    font-weight: 500;
+  }
+  button.primary {
+    background: var(--text-primary);
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    padding: 12px 22px;
+    font-size: 15px;
+    font-weight: 700;
+    font-family: inherit;
+    cursor: pointer;
+  }
+  button.secondary {
+    background: transparent;
+    color: var(--text-primary);
+    border: 1.5px solid var(--border-strong);
+    border-radius: 10px;
+    padding: 11px 20px;
+    font-size: 15px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+  }
+  .actions-row {
+    display: flex;
+    gap: 10px;
+    margin-top: 0.5rem;
+  }
+  .venn-title-display {
+    text-align: center;
+    font-weight: 700;
+    margin: 0 0 0.5rem;
+  }
+  .venn-wrap {
+    display: flex;
+    justify-content: center;
+  }
+  .result-header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 0.75rem;
+  }
+  .big-number {
+    font-size: 30px;
+    font-weight: 800;
+    color: var(--accent);
+  }
+  .stat-row {
+    display: flex;
+    gap: 1.5rem;
+    font-size: 14px;
+    color: var(--text-secondary);
+    margin-bottom: 1rem;
+    flex-wrap: wrap;
+    font-weight: 500;
+  }
+  .empty-msg {
+    color: var(--text-secondary);
+    font-size: 14px;
+  }
+  .footer-row {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    margin-top: 2.5rem;
+    flex-wrap: wrap;
+  }
+  .footer-btn {
+    display: inline-block;
+    text-decoration: none;
+    background: transparent;
+    color: var(--text-secondary);
+    border: 1.5px solid var(--border-strong);
+    border-radius: 10px;
+    padding: 10px 18px;
+    font-size: 13px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+  }
+  .footer-btn:hover {
+    color: var(--text-primary);
+    border-color: var(--text-primary);
+  }
+  .export-hint {
+    font-size: 13px;
+    color: var(--text-secondary);
+    margin: 1rem 0 0.5rem;
+  }
+  .export-preview-img {
+    max-width: 100%;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    display: block;
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1 class="site-title">So much VENNING!</h1>
+  <p class="site-subtitle">Compare 2–3 lists, visualize the overlap, and grab the shared entries.</p>
+
+  <div class="card">
+    <h2 class="field-label-h2">name your venn</h2>
+    <input type="text" id="vennTitle" class="name-input" placeholder="e.g. Planktonic vs biofilm GO terms">
+
+    <div class="columns" id="listColumns">
+      <div class="col" data-list="1">
+        <label for="name1" class="sub-label">List one title</label>
+        <input type="text" id="name1" class="list-name-input" placeholder="List 1">
+        <label class="sub-label">List 1 entries <span class="count-badge" id="count1">0 entries</span></label>
+        <textarea id="list1" placeholder="TP53&#10;BRCA1&#10;EGFR&#10;MYC&#10;PTEN&#10;KRAS"></textarea>
+      </div>
+      <div class="col" data-list="2">
+        <label for="name2" class="sub-label">List two title</label>
+        <input type="text" id="name2" class="list-name-input" placeholder="List 2">
+        <label class="sub-label">List 2 entries <span class="count-badge" id="count2">0 entries</span></label>
+        <textarea id="list2" placeholder="BRCA1&#10;PTEN&#10;AKT1&#10;MYC&#10;NOTCH1"></textarea>
+      </div>
+      <div class="col" data-list="3" style="display:none">
+        <label for="name3" class="sub-label">List three title</label>
+        <input type="text" id="name3" class="list-name-input" placeholder="List 3">
+        <label class="sub-label">List 3 entries <span class="count-badge" id="count3">0 entries</span></label>
+        <textarea id="list3" placeholder="MYC&#10;PTEN&#10;RB1&#10;VHL"></textarea>
+      </div>
+    </div>
+
+    <div class="options">
+      <label><input type="checkbox" id="caseInsensitive" checked> Ignore case</label>
+      <label><input type="checkbox" id="dedupe" checked> Remove duplicates within each list</label>
+    </div>
+
+    <div class="actions-row">
+      <button class="primary" id="compareBtn">VENN!</button>
+      <button class="secondary" id="clearBtn">Clear</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>how do you like your venn?</h2>
+    <div class="panel-grid">
+      <div class="control-group">
+        <label class="group-label">Lists</label>
+        <div class="segmented" id="listsCountToggle">
+          <button type="button" class="segmented-btn active" data-value="2">2 Lists</button>
+          <button type="button" class="segmented-btn" data-value="3">3 Lists</button>
+        </div>
+      </div>
+      <div class="control-group">
+        <label class="group-label">Mode</label>
+        <div class="segmented" id="modeToggle">
+          <button type="button" class="segmented-btn" data-value="simple">Simple</button>
+          <button type="button" class="segmented-btn active" data-value="ratio">Size-by-ratio</button>
+        </div>
+      </div>
+      <div class="control-group">
+        <label class="group-label">Font style</label>
+        <select id="fontStyle">
+          <option value="'Inter', sans-serif" selected>Inter</option>
+          <option value="Arial, Helvetica, sans-serif">Arial</option>
+          <option value="Georgia, serif">Georgia</option>
+          <option value="'Times New Roman', Times, serif">Times New Roman</option>
+          <option value="'Courier New', Courier, monospace">Courier New</option>
+          <option value="Verdana, Geneva, sans-serif">Verdana</option>
+        </select>
+      </div>
+      <div class="control-group">
+        <label class="group-label">Font size</label>
+        <select id="fontSize">
+          <option value="13">Small</option>
+          <option value="16" selected>Medium</option>
+          <option value="20">Large</option>
+          <option value="26">Extra large</option>
+        </select>
+      </div>
+      <div class="control-group">
+        <label class="group-label">Borders</label>
+        <div class="border-controls">
+          <label class="checkbox-label"><input type="checkbox" id="showBorders"> Show circle borders</label>
+          <input type="range" id="borderThickness" min="1" max="10" value="2" disabled>
+          <span id="borderThicknessLabel">2px</span>
+        </div>
+      </div>
+      <div class="control-group">
+        <label class="group-label">Circle colors</label>
+        <div class="color-inputs">
+          <label>List 1 <input type="color" id="color1" value="#0f6e56"></label>
+          <label>List 2 <input type="color" id="color2" value="#d85a30"></label>
+          <label id="color3Wrap" style="display:none">List 3 <input type="color" id="color3" value="#3b5bdb"></label>
+        </div>
+        <div class="wand-row">
+          <button type="button" class="wand-btn" id="colorblindBtn" title="Use a colorblind-friendly palette">🪄 colour blind-friendly</button>
+        </div>
+      </div>
+      <div class="control-group">
+        <label class="checkbox-label" style="margin-top:4px;"><input type="checkbox" id="lineLabels"> label narrow regions with a line</label>
+      </div>
+      <div class="control-group">
+        <label class="checkbox-label" style="margin-top:4px;"><input type="checkbox" id="hideLabels"> Hide all labels</label>
+      </div>
+    </div>
+  </div>
+
+  <div id="results"></div>
+
+  <div class="footer-row">
+    <a class="secondary footer-btn" id="githubBtn" href="https://github.com/FABOlivier/so-much-venning/discussions/1" target="_blank" rel="noopener">GitHub page</a>
+    <a class="secondary footer-btn" id="emailBtn" href="mailto:francios.a.olivier@gmail.com?subject=So%20much%20VENNING!%20-%20improvement%20suggestion">Email a human being about making improvements to this tool</a>
+  </div>
+</div>
+
+<script>
+var lastComputed = null; // holds parsed lists/keys/names from the most recent Compare click
+
+/* ---------- helpers ---------- */
+
+function parseList(raw) {
+  return raw.split(/[\n,;\t]+/).map(function(s){ return s.trim(); }).filter(function(s){ return s.length > 0; });
+}
+
+function escapeHtml(str) {
+  var div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+function darkenColor(hex, amount) {
+  amount = amount === undefined ? 0.35 : amount;
+  var r = parseInt(hex.substr(1,2),16);
+  var g = parseInt(hex.substr(3,2),16);
+  var b = parseInt(hex.substr(5,2),16);
+  r = Math.max(0, Math.round(r*(1-amount)));
+  g = Math.max(0, Math.round(g*(1-amount)));
+  b = Math.max(0, Math.round(b*(1-amount)));
+  function h(v){ return v.toString(16).padStart(2,'0'); }
+  return '#' + h(r) + h(g) + h(b);
+}
+
+function mixColors(hex1, hex2) {
+  var r1 = parseInt(hex1.substr(1,2),16), g1 = parseInt(hex1.substr(3,2),16), b1 = parseInt(hex1.substr(5,2),16);
+  var r2 = parseInt(hex2.substr(1,2),16), g2 = parseInt(hex2.substr(3,2),16), b2 = parseInt(hex2.substr(5,2),16);
+  var r = Math.round((r1+r2)/2), g = Math.round((g1+g2)/2), b = Math.round((b1+b2)/2);
+  function h(v){ return v.toString(16).padStart(2,'0'); }
+  return '#' + h(r) + h(g) + h(b);
+}
+
+function copyToClipboard(text, buttonEl) {
+  function showCopied() {
+    var original = buttonEl.textContent;
+    buttonEl.textContent = 'Copied!';
+    setTimeout(function(){ buttonEl.textContent = original; }, 1200);
+  }
+  function fallbackCopy() {
+    var tempTa = document.createElement('textarea');
+    tempTa.value = text;
+    tempTa.style.position = 'fixed';
+    tempTa.style.opacity = '0';
+    document.body.appendChild(tempTa);
+    tempTa.focus();
+    tempTa.select();
+    try {
+      document.execCommand('copy');
+      showCopied();
+    } catch (err) {
+      alert('Copy failed — please select the text box and copy manually.');
+    }
+    document.body.removeChild(tempTa);
+  }
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(text).then(showCopied).catch(fallbackCopy);
+  } else {
+    fallbackCopy();
+  }
+}
+
+/* ---------- UI state wiring ---------- */
+
+var state = {
+  listsCount: 2,
+  mode: 'ratio',
+  fontFamily: "'Inter', sans-serif",
+  fontSize: 16,
+  showBorders: false,
+  borderThickness: 2,
+  useLeaderLines: false,
+  hideLabels: false,
+  colors: { 1: '#0f6e56', 2: '#d85a30', 3: '#3b5bdb' }
+};
+
+function setupSegmented(containerId, onSelect) {
+  var container = document.getElementById(containerId);
+  var buttons = container.querySelectorAll('.segmented-btn');
+  buttons.forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      buttons.forEach(function(b){ b.classList.remove('active'); });
+      btn.classList.add('active');
+      onSelect(btn.getAttribute('data-value'));
+    });
+  });
+}
+
+setupSegmented('listsCountToggle', function(val) {
+  state.listsCount = parseInt(val, 10);
+  var col3 = document.querySelector('.col[data-list="3"]');
+  var color3Wrap = document.getElementById('color3Wrap');
+  var columnsEl = document.getElementById('listColumns');
+  if (state.listsCount === 3) {
+    col3.style.display = '';
+    color3Wrap.style.display = '';
+    columnsEl.classList.add('three-col');
+  } else {
+    col3.style.display = 'none';
+    color3Wrap.style.display = 'none';
+    columnsEl.classList.remove('three-col');
+  }
+  // Changing the list count invalidates the current diagram -- revert to the
+  // pre-VENN! state rather than silently recomputing with the new count.
+  lastComputed = null;
+  document.getElementById('results').innerHTML = '';
+});
+
+setupSegmented('modeToggle', function(val) {
+  state.mode = val;
+  if (lastComputed) renderVennOnly();
+});
+
+document.getElementById('fontStyle').addEventListener('change', function(e) {
+  state.fontFamily = e.target.value;
+  if (lastComputed) renderVennOnly();
+});
+document.getElementById('fontSize').addEventListener('change', function(e) {
+  state.fontSize = parseInt(e.target.value, 10);
+  if (lastComputed) renderVennOnly();
+});
+document.getElementById('showBorders').addEventListener('change', function(e) {
+  state.showBorders = e.target.checked;
+  document.getElementById('borderThickness').disabled = !state.showBorders;
+  if (lastComputed) renderVennOnly();
+});
+document.getElementById('lineLabels').addEventListener('change', function(e) {
+  state.useLeaderLines = e.target.checked;
+  if (lastComputed) renderVennOnly();
+});
+document.getElementById('hideLabels').addEventListener('change', function(e) {
+  state.hideLabels = e.target.checked;
+  if (lastComputed) renderVennOnly();
+});
+document.getElementById('borderThickness').addEventListener('input', function(e) {
+  state.borderThickness = parseInt(e.target.value, 10);
+  document.getElementById('borderThicknessLabel').textContent = state.borderThickness + 'px';
+  if (lastComputed) renderVennOnly();
+});
+[1,2,3].forEach(function(i) {
+  document.getElementById('color' + i).addEventListener('input', function(e) {
+    state.colors[i] = e.target.value;
+    if (lastComputed) renderVennOnly();
+  });
+});
+
+// Wong et al. (Nature Methods, 2011) colorblind-safe qualitative palette --
+// chosen pairs/triples below are maximally distinguishable across deuteranopia,
+// protanopia, and tritanopia.
+var COLORBLIND_PALETTE_2 = ['#0072B2', '#E69F00'];           // blue, orange
+var COLORBLIND_PALETTE_3 = ['#0072B2', '#E69F00', '#009E73']; // blue, orange, bluish green
+document.getElementById('colorblindBtn').addEventListener('click', function() {
+  var palette = state.listsCount === 3 ? COLORBLIND_PALETTE_3 : COLORBLIND_PALETTE_2;
+  palette.forEach(function(hex, idx) {
+    var n = idx + 1;
+    state.colors[n] = hex;
+    document.getElementById('color' + n).value = hex;
+  });
+  if (lastComputed) renderVennOnly();
+});
+
+document.getElementById('vennTitle').addEventListener('input', function() {
+  if (lastComputed) renderVennOnly();
+});
+
+function updateCounts() {
+  for (var i = 1; i <= 3; i++) {
+    var el = document.getElementById('list' + i);
+    if (!el) continue;
+    var arr = parseList(el.value);
+    var badge = document.getElementById('count' + i);
+    badge.textContent = arr.length + (arr.length === 1 ? ' entry' : ' entries');
+  }
+}
+[1,2,3].forEach(function(i) {
+  var el = document.getElementById('list' + i);
+  if (el) el.addEventListener('input', updateCounts);
+});
+
+document.getElementById('clearBtn').addEventListener('click', function() {
+  [1,2,3].forEach(function(i) {
+    document.getElementById('list' + i).value = '';
+    document.getElementById('name' + i).value = '';
+  });
+  document.getElementById('vennTitle').value = '';
+  document.getElementById('results').innerHTML = '';
+  lastComputed = null;
+  updateCounts();
+});
+
+document.getElementById('compareBtn').addEventListener('click', runCompare);
+
+/* ---------- core comparison logic ---------- */
+
+function runCompare() {
+  var caseInsensitive = document.getElementById('caseInsensitive').checked;
+  var dedupe = document.getElementById('dedupe').checked;
+  var keyFn = function(g) { return caseInsensitive ? g.toUpperCase() : g; };
+
+  var count = state.listsCount;
+  var raw = {}, display = {}, keySets = {}, names = {};
+
+  for (var i = 1; i <= count; i++) {
+    var rawArr = parseList(document.getElementById('list' + i).value);
+    raw[i] = rawArr;
+    display[i] = dedupe ? Array.from(new Set(rawArr)) : rawArr;
+    keySets[i] = new Set(rawArr.map(keyFn));
+    var nameVal = document.getElementById('name' + i).value.trim();
+    names[i] = nameVal || ('List ' + i);
+  }
+
+  var allEmpty = true;
+  for (var j = 1; j <= count; j++) { if (raw[j].length > 0) allEmpty = false; }
+
+  var resultsDiv = document.getElementById('results');
+  if (allEmpty) {
+    resultsDiv.innerHTML = '<div class="card"><p class="empty-msg">Paste entries into your lists, then click "VENN!".</p></div>';
+    lastComputed = null;
+    return;
+  }
+
+  // entries-in-common: intersection across ALL active lists, preserving List 1's original casing
+  var seen = new Set();
+  var common = [];
+  raw[1].forEach(function(g) {
+    var key = keyFn(g);
+    var inAll = true;
+    for (var i = 2; i <= count; i++) {
+      if (!keySets[i].has(key)) { inAll = false; break; }
+    }
+    if (inAll && !seen.has(key)) {
+      seen.add(key);
+      common.push(g);
+    }
+  });
+
+  lastComputed = {
+    count: count,
+    displayCounts: {},
+    keySets: keySets,
+    names: names,
+    common: common,
+    keyFn: keyFn
+  };
+  for (var k = 1; k <= count; k++) {
+    lastComputed.displayCounts[k] = display[k].length;
+  }
+
+  renderResultsPanel();
+  renderVennOnly();
+}
+
+function renderResultsPanel() {
+  var resultsDiv = document.getElementById('results');
+  var common = lastComputed.common;
+  var count = lastComputed.count;
+
+  var statSpans = '';
+  for (var i = 1; i <= count; i++) {
+    statSpans += '<span>' + escapeHtml(lastComputed.names[i]) + ': ' + lastComputed.displayCounts[i] + ' entries</span>';
+  }
+
+  var geneListText = common.join('\n');
+
+  resultsDiv.innerHTML =
+    '<div class="card"><h2 class="venn-title-display" id="vennTitleDisplay" style="display:none;"></h2><div class="venn-wrap" id="vennContainer"></div></div>' +
+    '<div class="card">' +
+      '<div class="result-header">' +
+        '<h2 style="margin:0;">Entries in common</h2>' +
+        '<span class="big-number">' + common.length + '</span>' +
+      '</div>' +
+      '<div class="stat-row">' + statSpans + '<span>Entries in common: ' + common.length + '</span></div>' +
+      '<label class="sub-label">Overlap entries</label>' +
+      '<textarea id="overlapList" readonly style="height:200px;">' + escapeHtml(geneListText) + '</textarea>' +
+      '<div class="actions-row">' +
+        '<button class="secondary" id="copyBtn">Copy list</button>' +
+      '</div>' +
+    '</div>' +
+    '<div class="card">' +
+      '<h2>save image</h2>' +
+      '<div class="control-group" style="margin-bottom:1.25rem;">' +
+        '<label class="group-label">Background</label>' +
+        '<div class="segmented" id="bgToggle">' +
+          '<button type="button" class="segmented-btn active" data-value="white">White</button>' +
+          '<button type="button" class="segmented-btn" data-value="transparent">Transparent</button>' +
+        '</div>' +
+      '</div>' +
+      '<button class="primary" id="downloadImgBtn">Save image (.png)</button>' +
+      '<div id="exportPreview"></div>' +
+    '</div>';
+
+  document.getElementById('copyBtn').addEventListener('click', function() {
+    copyToClipboard(common.join('\n'), document.getElementById('copyBtn'));
+  });
+
+  var bgChoice = 'white';
+  setupSegmented('bgToggle', function(val) { bgChoice = val; });
+  document.getElementById('downloadImgBtn').addEventListener('click', function() {
+    exportVennAsPNG(bgChoice);
+  });
+}
+
+/* ---------- Venn rendering ---------- */
+
+function exportVennAsPNG(background) {
+  var svgEl = document.querySelector('#vennContainer svg');
+  if (!svgEl) return;
+
+  try {
+    var viewBox = svgEl.getAttribute('viewBox').split(' ').map(Number);
+    var w = viewBox[2], h = viewBox[3];
+
+    // Clone so we can set explicit pixel dimensions without touching the responsive on-page SVG
+    var clone = svgEl.cloneNode(true);
+    clone.setAttribute('width', w);
+    clone.setAttribute('height', h);
+    clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+
+    var svgString = new XMLSerializer().serializeToString(clone);
+    // Data URI (rather than a blob: URL) tends to work in more embedding contexts,
+    // including sandboxed preview iframes that restrict blob/object URLs.
+    var svgBase64 = btoa(unescape(encodeURIComponent(svgString)));
+    var svgDataUri = 'data:image/svg+xml;base64,' + svgBase64;
+
+    var img = new Image();
+    img.onload = function() {
+      try {
+        var scale = 3; // export at higher resolution for crisp quality
+        var canvas = document.createElement('canvas');
+        canvas.width = w * scale;
+        canvas.height = h * scale;
+        var ctx = canvas.getContext('2d');
+        if (background === 'white') {
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+        }
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        var pngDataUri = canvas.toDataURL('image/png');
+
+        var titleVal = document.getElementById('vennTitle').value.trim();
+        var filename = (titleVal ? titleVal.replace(/[^a-z0-9]+/gi, '_').replace(/^_+|_+$/g, '') : 'venn_diagram') + '.png';
+
+        // Attempt an automatic download (works when the page isn't inside a
+        // restricted preview iframe -- e.g. opened directly or hosted on GitHub Pages).
+        var link = document.createElement('a');
+        link.href = pngDataUri;
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+
+        // Always also show a preview with a guaranteed fallback: right-click -> Save
+        // image as... works even in contexts where the automatic download is blocked.
+        var previewEl = document.getElementById('exportPreview');
+        if (previewEl) {
+          previewEl.innerHTML =
+            '<p class="export-hint">If the download didn\'t start automatically, right-click the image below and choose "Save image as...":</p>' +
+            '<img src="' + pngDataUri + '" alt="Exported venn diagram" class="export-preview-img">';
+        }
+      } catch (innerErr) {
+        alert('Image export failed while rendering the canvas: ' + innerErr.message);
+      }
+    };
+    img.onerror = function() {
+      alert('Could not load the diagram for export. Please try again.');
+    };
+    img.src = svgDataUri;
+  } catch (err) {
+    alert('Image export failed: ' + err.message);
+  }
+}
+
+function renderVennOnly() {
+  var titleEl = document.getElementById('vennTitleDisplay');
+  var titleVal = document.getElementById('vennTitle').value.trim();
+  if (titleEl) {
+    titleEl.textContent = titleVal;
+    titleEl.style.display = titleVal ? 'block' : 'none';
+    titleEl.style.fontFamily = state.fontFamily;
+    titleEl.style.fontSize = (state.fontSize + 8) + 'px';
+  }
+
+  var count = lastComputed.count;
+  var keySets = lastComputed.keySets;
+  var names = lastComputed.names;
+
+  if (count === 2) {
+    renderTwoCircleVenn(keySets, names);
+  } else {
+    renderThreeCircleVenn(keySets, names);
+  }
+}
+
+function setSizeFn(n1, n2, n3) {
+  var maxCount = Math.max(n1, n2, n3 || 0, 1);
+  var maxRadius = 150;
+  var minRadius = 46;
+  return function(n) {
+    if (n === 0) return 0;
+    return Math.max(minRadius, maxRadius * Math.sqrt(n / maxCount));
+  };
+}
+
+function circleStyle(colorHex) {
+  var stroke = state.showBorders ? darkenColor(colorHex, 0.35) : 'none';
+  var strokeWidth = state.showBorders ? state.borderThickness : 0;
+  return 'fill:' + colorHex + '; fill-opacity:0.45; stroke:' + stroke + '; stroke-width:' + strokeWidth + ';';
+}
+
+function textStyle(size, weight, anchor) {
+  return 'font-family:' + state.fontFamily + '; font-size:' + size + 'px; font-weight:' + (weight || 600) + '; fill:' + 'var(--text-primary, #17160f)' + '; text-anchor:' + (anchor || 'middle') + ';';
+}
+
+var _measureCanvas = document.createElement('canvas');
+var _measureCtx = _measureCanvas.getContext('2d');
+function measureTextWidth(text, fontFamily, fontSize, weight) {
+  _measureCtx.font = (weight || 600) + ' ' + fontSize + 'px ' + fontFamily;
+  // Small safety margin on top of the measured width to guard against
+  // font-loading timing differences between canvas measurement and SVG rendering.
+  return _measureCtx.measureText(text).width * 1.08 + 6;
+}
+
+function renderTwoCircleVenn(keySets, names) {
+  var n1 = keySets[1].size, n2 = keySets[2].size;
+  var overlap = 0;
+  keySets[1].forEach(function(k){ if (keySets[2].has(k)) overlap++; });
+  var unique1 = n1 - overlap, unique2 = n2 - overlap;
+
+  var rFn = setSizeFn(n1, n2);
+  var r1 = rFn(n1), r2 = rFn(n2);
+
+  var d;
+  if (n1 === 0 || n2 === 0) {
+    d = r1 + r2 + 40;
+  } else if (state.mode === 'ratio') {
+    d = (r1 + r2) * (unique1 + unique2) / (n1 + n2);
+  } else {
+    var avgR = (r1 + r2) / 2;
+    d = avgR * 1.5;
+  }
+
+  var x1 = 0, y1 = 0, x2 = d, y2 = 0;
+  var cyLocal = 0; // shared vertical center line for both circles
+
+  // --- Region widths/midpoints along the horizontal center line ---
+  // left-only: [x1-r1, x2-r2]   overlap: [x2-r2, x1+r1]   right-only: [x1+r1, x2+r2]
+  var leftOnlyWidth = Math.max(0, (x2 - r2) - (x1 - r1));
+  var rightOnlyWidth = Math.max(0, (x2 + r2) - (x1 + r1));
+  var leftOnlyMid = ((x1 - r1) + (x2 - r2)) / 2;
+  var overlapMid = ((x2 - r2) + (x1 + r1)) / 2;
+  var rightOnlyMid = ((x1 + r1) + (x2 + r2)) / 2;
+
+  var MIN_LABEL_WIDTH = (state.fontSize + 4) * 2.5;
+  var leaderLen = 34, leaderGap = 12;
+  var needsLeftLeader = state.useLeaderLines && n1 > 0 && leftOnlyWidth < MIN_LABEL_WIDTH && leftOnlyWidth < r1 * 1.8;
+  var needsRightLeader = state.useLeaderLines && n2 > 0 && rightOnlyWidth < MIN_LABEL_WIDTH && rightOnlyWidth < r2 * 1.8;
+
+  // --- Title positions: radiate outward on a diagonal, clear of the circle body ---
+  // Left circle's title radiates northwest; right circle's radiates northeast.
+  // text-anchor is set so the title's near edge (last letter / first letter) stops right at
+  // the diagonal point, and the rest of the text extends further away from the circle.
+  var k = 1.28; // distance factor beyond the radius, clears the circle with margin
+  var diag = Math.SQRT1_2; // cos(45deg) == sin(45deg)
+  var title1X = x1 - r1 * k * diag;
+  var label1Y = y1 - r1 * k * diag;
+  var title2X = x2 + r2 * k * diag;
+  var label2Y = y2 - r2 * k * diag;
+
+  // --- Bounding box (extend for leader lines, and for the actual measured title width) ---
+  var title1Width = measureTextWidth(names[1], state.fontFamily, state.fontSize, 700);
+  var title2Width = measureTextWidth(names[2], state.fontFamily, state.fontSize, 700);
+  var padTop = state.fontSize + 20;
+  var pad = 40;
+  var leftExtra = needsLeftLeader ? (leaderLen + leaderGap + 40) : 0;
+  var rightExtra = needsRightLeader ? (leaderLen + leaderGap + 40) : 0;
+  // title1 is right-anchored (text extends left from title1X); title2 is left-anchored (extends right)
+  var minX = Math.min(x1 - r1, x2 - r2, title1X - title1Width) - pad - leftExtra;
+  var maxX = Math.max(x1 + r1, x2 + r2, title2X + title2Width) + pad + rightExtra;
+  var minY = Math.min(y1 - r1, y2 - r2, label1Y, label2Y) - padTop;
+  var maxY = Math.max(y1 + r1, y2 + r2) + pad;
+  var width = maxX - minX, height = maxY - minY;
+
+  function toCanvas(px, py) { return { x: px - minX, y: py - minY }; }
+
+  var c1 = toCanvas(x1, y1), c2 = toCanvas(x2, y2);
+  var t1 = toCanvas(title1X, label1Y), t2 = toCanvas(title2X, label2Y);
+
+  var parts = [];
+  parts.push('<circle cx="' + c1.x + '" cy="' + c1.y + '" r="' + r1 + '" style="' + circleStyle(state.colors[1]) + '"></circle>');
+  parts.push('<circle cx="' + c2.x + '" cy="' + c2.y + '" r="' + r2 + '" style="' + circleStyle(state.colors[2]) + '"></circle>');
+  if (!state.hideLabels) {
+    parts.push('<text x="' + t1.x + '" y="' + t1.y + '" style="' + textStyle(state.fontSize, 700, 'end') + '">' + escapeHtml(names[1]) + '</text>');
+    parts.push('<text x="' + t2.x + '" y="' + t2.y + '" style="' + textStyle(state.fontSize, 700, 'start') + '">' + escapeHtml(names[2]) + '</text>');
+  }
+
+  if (!state.hideLabels) {
+    // Overlap count: always at the exact midpoint of the lens, same line as the other two
+    var overlapC = toCanvas(overlapMid, cyLocal);
+    parts.push('<text x="' + overlapC.x + '" y="' + (overlapC.y+6) + '" style="' + textStyle(state.fontSize + 4, 800) + '">' + overlap + '</text>');
+
+    // Left-only count: exact midpoint, or leader line + external label if too narrow.
+    // The leader line starts at the true middle of the segment (not the circle's edge)
+    // and extends out past the circle boundary to the label.
+    if (n1 > 0) {
+      if (needsLeftLeader) {
+        var startL = toCanvas(leftOnlyMid, cyLocal);
+        var lineEndL = { x: toCanvas(x1 - r1, cyLocal).x - leaderLen, y: startL.y };
+        var textL = { x: lineEndL.x - leaderGap, y: lineEndL.y };
+        parts.push('<line x1="' + startL.x + '" y1="' + startL.y + '" x2="' + lineEndL.x + '" y2="' + lineEndL.y + '" stroke="' + darkenColor(state.colors[1],0.35) + '" stroke-width="1.5"></line>');
+        parts.push('<text x="' + textL.x + '" y="' + (textL.y+6) + '" style="' + textStyle(state.fontSize + 4, 800, 'end') + '">' + unique1 + '</text>');
+      } else {
+        var leftC = toCanvas(leftOnlyMid, cyLocal);
+        parts.push('<text x="' + leftC.x + '" y="' + (leftC.y+6) + '" style="' + textStyle(state.fontSize + 4, 800) + '">' + unique1 + '</text>');
+      }
+    }
+
+    // Right-only count: same logic, mirrored
+    if (n2 > 0) {
+      if (needsRightLeader) {
+        var startR = toCanvas(rightOnlyMid, cyLocal);
+        var lineEndR = { x: toCanvas(x2 + r2, cyLocal).x + leaderLen, y: startR.y };
+        var textR = { x: lineEndR.x + leaderGap, y: lineEndR.y };
+        parts.push('<line x1="' + startR.x + '" y1="' + startR.y + '" x2="' + lineEndR.x + '" y2="' + lineEndR.y + '" stroke="' + darkenColor(state.colors[2],0.35) + '" stroke-width="1.5"></line>');
+        parts.push('<text x="' + textR.x + '" y="' + (textR.y+6) + '" style="' + textStyle(state.fontSize + 4, 800, 'start') + '">' + unique2 + '</text>');
+      } else {
+        var rightC = toCanvas(rightOnlyMid, cyLocal);
+        parts.push('<text x="' + rightC.x + '" y="' + (rightC.y+6) + '" style="' + textStyle(state.fontSize + 4, 800) + '">' + unique2 + '</text>');
+      }
+    }
+  }
+
+  var svg = '<svg viewBox="0 0 ' + width + ' ' + height + '" width="100%" height="520" xmlns="http://www.w3.org/2000/svg">' + parts.join('') + '</svg>';
+
+  document.getElementById('vennContainer').innerHTML = svg;
+}
+
+function renderThreeCircleVenn(keySets, names) {
+  var n1 = keySets[1].size, n2 = keySets[2].size, n3 = keySets[3].size;
+
+  function interCount(a, b) {
+    var c = 0;
+    a.forEach(function(k){ if (b.has(k)) c++; });
+    return c;
+  }
+  var ab = interCount(keySets[1], keySets[2]);
+  var ac = interCount(keySets[1], keySets[3]);
+  var bc = interCount(keySets[2], keySets[3]);
+  var abc = 0;
+  keySets[1].forEach(function(k){ if (keySets[2].has(k) && keySets[3].has(k)) abc++; });
+
+  var onlyA = Math.max(n1 - ab - ac + abc, 0);
+  var onlyB = Math.max(n2 - ab - bc + abc, 0);
+  var onlyC = Math.max(n3 - ac - bc + abc, 0);
+  var onlyAB = Math.max(ab - abc, 0);
+  var onlyAC = Math.max(ac - abc, 0);
+  var onlyBC = Math.max(bc - abc, 0);
+
+  var rFn = setSizeFn(n1, n2, n3);
+  var r1 = rFn(n1), r2 = rFn(n2), r3 = rFn(n3);
+
+  var A, B, C;
+
+  // Both modes place A top-left, B top-right, C bottom-center, so the same
+  // NW / NE / South title rule applies consistently regardless of mode.
+  if (state.mode === 'ratio' && n1 > 0 && n2 > 0 && n3 > 0) {
+    var dAB = (r1 + r2) * (n1 + n2 - 2*ab) / (n1 + n2);
+    var dAC = (r1 + r3) * (n1 + n3 - 2*ac) / (n1 + n3);
+    var dBC = (r2 + r3) * (n2 + n3 - 2*bc) / (n2 + n3);
+    dAB = Math.max(dAB, 1); dAC = Math.max(dAC, 1); dBC = Math.max(dBC, 1);
+
+    A = { x: 0, y: 0 };
+    B = { x: dAB, y: 0 };
+    var cosA = (dAB*dAB + dAC*dAC - dBC*dBC) / (2*dAB*dAC);
+    cosA = Math.max(-1, Math.min(1, cosA));
+    var angleA = Math.acos(cosA);
+    C = { x: dAC*Math.cos(angleA), y: dAC*Math.sin(angleA) };
+  } else {
+    var baseR = (r1 + r2 + r3) / 3;
+    var spacing = baseR * 1.5;
+    var Rtri = spacing / Math.sqrt(3);
+    var angles = [150, 30, 270].map(function(deg){ return deg * Math.PI/180; });
+    A = { x: Rtri*Math.cos(angles[0]), y: -Rtri*Math.sin(angles[0]) };
+    B = { x: Rtri*Math.cos(angles[1]), y: -Rtri*Math.sin(angles[1]) };
+    C = { x: Rtri*Math.cos(angles[2]), y: -Rtri*Math.sin(angles[2]) };
+  }
+
+  var overallCentroid = { x: (A.x+B.x+C.x)/3, y: (A.y+B.y+C.y)/3 };
+
+  function norm(vx, vy) {
+    var len = Math.sqrt(vx*vx + vy*vy) || 1;
+    return { x: vx/len, y: vy/len };
+  }
+
+  // --- Grid-sample the true geometric regions to find the best label point ---
+  // Rather than the area centroid (which drifts toward the "wide" side of a crescent
+  // shape), find the point of maximum clearance from any region-boundary arc --
+  // i.e. the most visually "deep interior" point, approximating a pole of inaccessibility.
+  function sampleRegions() {
+    var minX = Math.min(A.x-r1, B.x-r2, C.x-r3);
+    var maxX = Math.max(A.x+r1, B.x+r2, C.x+r3);
+    var minY = Math.min(A.y-r1, B.y-r2, C.y-r3);
+    var maxY = Math.max(A.y+r1, B.y+r2, C.y+r3);
+    var steps = 140;
+    var stepX = (maxX-minX)/steps, stepY = (maxY-minY)/steps;
+    var best = {};
+    function keyOf(inA,inB,inC) {
+      if (inA&&inB&&inC) return 'ABC';
+      if (inA&&inB) return 'AB';
+      if (inA&&inC) return 'AC';
+      if (inB&&inC) return 'BC';
+      if (inA) return 'A';
+      if (inB) return 'B';
+      if (inC) return 'C';
+      return null;
+    }
+    for (var i = 0; i <= steps; i++) {
+      var px = minX + i*stepX;
+      for (var j = 0; j <= steps; j++) {
+        var py = minY + j*stepY;
+        var dA = Math.sqrt((px-A.x)*(px-A.x) + (py-A.y)*(py-A.y));
+        var dB = Math.sqrt((px-B.x)*(px-B.x) + (py-B.y)*(py-B.y));
+        var dC = Math.sqrt((px-C.x)*(px-C.x) + (py-C.y)*(py-C.y));
+        var inA = dA <= r1, inB = dB <= r2, inC = dC <= r3;
+        var k = keyOf(inA,inB,inC);
+        if (!k) continue;
+        var clearance = Math.min(Math.abs(dA-r1), Math.abs(dB-r2), Math.abs(dC-r3));
+        if (!best[k]) best[k] = { clearance:-1, x:px, y:py, minX:px, maxX:px, minY:py, maxY:py, count:0 };
+        var s = best[k];
+        s.count++;
+        if (px < s.minX) s.minX = px; if (px > s.maxX) s.maxX = px;
+        if (py < s.minY) s.minY = py; if (py > s.maxY) s.maxY = py;
+        if (clearance > s.clearance) { s.clearance = clearance; s.x = px; s.y = py; }
+      }
+    }
+    var result = {};
+    ['A','B','C','AB','AC','BC','ABC'].forEach(function(k) {
+      if (best[k] && best[k].count > 0) {
+        result[k] = {
+          x: best[k].x, y: best[k].y,
+          width: best[k].maxX-best[k].minX, height: best[k].maxY-best[k].minY,
+          exists: true
+        };
+      } else {
+        result[k] = { exists: false };
+      }
+    });
+    return result;
+  }
+  var regions = sampleRegions();
+
+  // Fallback positions (used only if sampling finds no area for a region, a rare edge case)
+  var dirA = norm(A.x-overallCentroid.x, A.y-overallCentroid.y);
+  var dirB = norm(B.x-overallCentroid.x, B.y-overallCentroid.y);
+  var dirC = norm(C.x-overallCentroid.x, C.y-overallCentroid.y);
+  var fallback = {
+    A: { x: A.x+dirA.x*r1*0.55, y: A.y+dirA.y*r1*0.55 },
+    B: { x: B.x+dirB.x*r2*0.55, y: B.y+dirB.y*r2*0.55 },
+    C: { x: C.x+dirC.x*r3*0.55, y: C.y+dirC.y*r3*0.55 },
+    AB: { x: (A.x+B.x)/2, y: (A.y+B.y)/2 },
+    AC: { x: (A.x+C.x)/2, y: (A.y+C.y)/2 },
+    BC: { x: (B.x+C.x)/2, y: (B.y+C.y)/2 },
+    ABC: overallCentroid
+  };
+
+  var MIN_LABEL_DIM = (state.fontSize + 4) * 2.2;
+  var leaderLen = 46, leaderGap = 12;
+  var anyLeaderUsed = false;
+  var regionValues = { A: onlyA, B: onlyB, C: onlyC, AB: onlyAB, AC: onlyAC, BC: onlyBC, ABC: abc };
+
+  var placements = {};
+  ['A','B','C','AB','AC','BC','ABC'].forEach(function(k) {
+    var reg = regions[k];
+    var center = reg.exists ? { x: reg.x, y: reg.y } : fallback[k];
+    var isNarrow = state.useLeaderLines && reg.exists &&
+      (regionValues[k] > 0 || k === 'ABC') &&
+      Math.min(reg.width, reg.height) < MIN_LABEL_DIM;
+    if (isNarrow) {
+      anyLeaderUsed = true;
+      var dir = norm(center.x-overallCentroid.x, center.y-overallCentroid.y);
+      var lineEnd = { x: center.x + dir.x*leaderLen, y: center.y + dir.y*leaderLen };
+      var textPos = { x: lineEnd.x + dir.x*leaderGap, y: lineEnd.y + dir.y*leaderGap };
+      placements[k] = { anchor: center, lineEnd: lineEnd, text: textPos, leader: true };
+    } else {
+      placements[k] = { text: center, leader: false };
+    }
+  });
+
+  // --- Titles: radiate outward on a diagonal (A: NW, B: NE), C radiates south ---
+  var k = 1.28, diag = Math.SQRT1_2;
+  var labelA = { x: A.x - r1*k*diag, y: A.y - r1*k*diag, anchor: 'end' };
+  var labelB = { x: B.x + r2*k*diag, y: B.y - r2*k*diag, anchor: 'start' };
+  var labelC = { x: C.x, y: C.y + r3*k*1.05, anchor: 'middle' };
+
+  // Measure actual title widths so the bounding box never clips them (regardless of name length/font)
+  var titleAWidth = measureTextWidth(names[1], state.fontFamily, state.fontSize, 700);
+  var titleBWidth = measureTextWidth(names[2], state.fontFamily, state.fontSize, 700);
+  var titleCWidth = measureTextWidth(names[3], state.fontFamily, state.fontSize, 700);
+
+  var pad = 40 + (anyLeaderUsed ? 55 : 0);
+  var padTop = state.fontSize + 20 + (anyLeaderUsed ? 30 : 0);
+  var padBottom = pad + 20; // extra room for the south-radiating title of C
+  var allPoints = [
+    {x: A.x-r1, y: A.y-r1}, {x: A.x+r1, y: A.y+r1},
+    {x: B.x-r2, y: B.y-r2}, {x: B.x+r2, y: B.y+r2},
+    {x: C.x-r3, y: C.y-r3}, {x: C.x+r3, y: C.y+r3},
+    { x: labelA.x - titleAWidth, y: labelA.y },  // labelA is right-anchored (end): text extends left
+    { x: labelB.x + titleBWidth, y: labelB.y },  // labelB is left-anchored (start): text extends right
+    { x: labelC.x - titleCWidth/2, y: labelC.y }, // labelC is centered
+    { x: labelC.x + titleCWidth/2, y: labelC.y }
+  ];
+  var minX = Math.min.apply(null, allPoints.map(function(p){return p.x;})) - pad;
+  var maxX = Math.max.apply(null, allPoints.map(function(p){return p.x;})) + pad;
+  var minY = Math.min.apply(null, allPoints.map(function(p){return p.y;})) - padTop;
+  var maxY = Math.max.apply(null, allPoints.map(function(p){return p.y;})) + padBottom;
+  var width = maxX - minX, height = maxY - minY;
+
+  function tx(p) { return { x: p.x - minX, y: p.y - minY }; }
+  var Ad = tx(A), Bd = tx(B), Cd = tx(C);
+
+  function circleTag(center, r, colorHex) {
+    return '<circle cx="' + center.x + '" cy="' + center.y + '" r="' + r + '" style="' + circleStyle(colorHex) + '"></circle>';
+  }
+  function titleTag(pos, content) {
+    var p = tx(pos);
+    return '<text x="' + p.x + '" y="' + p.y + '" style="' + textStyle(state.fontSize, 700, pos.anchor) + '">' + content + '</text>';
+  }
+  function countTag(placement, content, size, weight, colorForLine) {
+    var out = '';
+    var t = tx(placement.text);
+    if (placement.leader) {
+      var a = tx(placement.anchor), e = tx(placement.lineEnd);
+      out += '<line x1="' + a.x + '" y1="' + a.y + '" x2="' + e.x + '" y2="' + e.y + '" stroke="' + colorForLine + '" stroke-width="1.5"></line>';
+    }
+    out += '<text x="' + t.x + '" y="' + (t.y+6) + '" style="' + textStyle(size, weight) + '">' + content + '</text>';
+    return out;
+  }
+
+  var svg =
+    '<svg viewBox="0 0 ' + width + ' ' + height + '" width="100%" height="580" xmlns="http://www.w3.org/2000/svg">' +
+      circleTag(Ad, r1, state.colors[1]) +
+      circleTag(Bd, r2, state.colors[2]) +
+      circleTag(Cd, r3, state.colors[3]) +
+      (state.hideLabels ? '' :
+        titleTag(labelA, escapeHtml(names[1])) +
+        titleTag(labelB, escapeHtml(names[2])) +
+        titleTag(labelC, escapeHtml(names[3])) +
+        countTag(placements.A, onlyA, state.fontSize + 2, 800, darkenColor(state.colors[1],0.35)) +
+        countTag(placements.B, onlyB, state.fontSize + 2, 800, darkenColor(state.colors[2],0.35)) +
+        countTag(placements.C, onlyC, state.fontSize + 2, 800, darkenColor(state.colors[3],0.35)) +
+        countTag(placements.AB, onlyAB, state.fontSize, 700, darkenColor(mixColors(state.colors[1],state.colors[2]),0.35)) +
+        countTag(placements.AC, onlyAC, state.fontSize, 700, darkenColor(mixColors(state.colors[1],state.colors[3]),0.35)) +
+        countTag(placements.BC, onlyBC, state.fontSize, 700, darkenColor(mixColors(state.colors[2],state.colors[3]),0.35)) +
+        countTag(placements.ABC, abc, state.fontSize + 4, 800, darkenColor(mixColors(mixColors(state.colors[1],state.colors[2]),state.colors[3]),0.35))
+      ) +
+    '</svg>';
+
+  document.getElementById('vennContainer').innerHTML = svg;
+}
+</script>
+</body>
+</html>
