@@ -540,6 +540,29 @@
     flex: 1;
     white-space: nowrap;
   }
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(23,22,15,0.45);
+    z-index: 2000;
+    align-items: center;
+    justify-content: center;
+  }
+  .modal-overlay.visible { display: flex; }
+  .modal-box {
+    background: var(--panel);
+    border-radius: 12px;
+    padding: 1.5rem 1.75rem;
+    max-width: 360px;
+    text-align: center;
+    box-shadow: 0 12px 40px rgba(0,0,0,0.25);
+  }
+  .modal-box p {
+    margin: 0 0 1.1rem;
+    font-size: 15px;
+    font-weight: 600;
+  }
   .hover-popup {
     position: fixed;
     display: none;
@@ -715,6 +738,13 @@
   </div>
 </div>
 
+<div id="identicalModalOverlay" class="modal-overlay">
+  <div class="modal-box">
+    <p id="identicalModalText">Two of the lists are identical, proceed?</p>
+    <button class="primary" id="identicalModalOk">OK</button>
+  </div>
+</div>
+
 <div id="hoverPopup" class="hover-popup">
   <div class="hover-popup-title" id="hoverPopupTitle"></div>
   <div class="hover-popup-list" id="hoverPopupList"></div>
@@ -733,6 +763,24 @@
 
 <script>
 var lastComputed = null; // holds parsed lists/keys/names from the most recent Compare click
+var identicalConfirmedKey = null; // e.g. "1-2" once the user has clicked OK for that specific identical pair
+var pendingScenarioInfo = null;
+
+function showIdenticalModal(scenarioInfo) {
+  pendingScenarioInfo = scenarioInfo;
+  document.getElementById('identicalModalOverlay').classList.add('visible');
+}
+function hideIdenticalModal() {
+  document.getElementById('identicalModalOverlay').classList.remove('visible');
+}
+document.getElementById('identicalModalOk').addEventListener('click', function() {
+  if (pendingScenarioInfo) {
+    identicalConfirmedKey = pendingScenarioInfo.pair.join('-');
+  }
+  hideIdenticalModal();
+  if (lastComputed) renderVennOnly();
+});
+
 
 /* ---------- helpers ---------- */
 
@@ -813,6 +861,17 @@ function computeRegions(raw, keyFn, count) {
     regions[sig].push(original);
   });
   return regions;
+}
+
+// Builds a region signature key (e.g. [2,1] -> "12") matching the ascending-digit
+// convention used by computeRegions, so scenario-specific renderers can look up
+// exact entry lists directly from the regions map instead of re-deriving counts
+// via ad hoc set arithmetic (which is easy to get subtly wrong once a list plays
+// more than one structural role, e.g. a "third" list that also happens to overlap
+// a nested "inner" list). Using the same map that powers the hover popups also
+// guarantees the displayed number and the hovered entry list always agree.
+function sigOf(indices) {
+  return indices.slice().sort(function(a,b){ return a-b; }).join('');
 }
 
 function regionDisplayName(sig, names) {
@@ -1519,6 +1578,45 @@ function renderThreeCircleVenn(keySets, names, regions, unionTotal) {
   var ac = onlyAC + abc;
   var bc = onlyBC + abc;
 
+  var scenarioInfo = { scenario: 1 };
+  if (state.mode === 'ratio' && n1 > 0 && n2 > 0 && n3 > 0) {
+    scenarioInfo = classifyThreeSetScenario(keySets, ab, ac, bc, abc);
+  }
+  var scn = scenarioInfo.scenario;
+  // In scenarios 2-5, at least one pair is structurally non-overlapping (the
+  // circles are exactly tangent), so any "0" shown for that pair -- or the
+  // triple, which is then also structurally impossible -- is a forced zero,
+  // not informative data. Scenario 1 is left completely alone.
+  var suppressAB = (scn >= 2 && scn <= 5) && ab === 0;
+  var suppressAC = (scn >= 2 && scn <= 5) && ac === 0;
+  var suppressBC = (scn >= 2 && scn <= 5) && bc === 0;
+  var suppressABC = (scn >= 2 && scn <= 5) && abc === 0;
+
+  // Scenarios 6, 8, 9 need fundamentally different geometry (nesting/splitting)
+  // rather than the generic 7-region layout, so they're handled by dedicated
+  // renderers and return early.
+  if (scn !== 7 && identicalConfirmedKey !== null) {
+    // No longer an identical-lists case -- silently clear any prior
+    // confirmation. This must run before ANY scenario's early return below,
+    // not just scenario 7's, or moving e.g. identical -> containment would
+    // leave a stale confirmation behind.
+    identicalConfirmedKey = null;
+    hideIdenticalModal();
+  }
+  if (scn === 2) { renderScenario2Ellipses(keySets, names, regions, unionTotal); return; }
+  if (scn === 6) { renderScenario6Nesting(keySets, names, regions, unionTotal, scenarioInfo); return; }
+  if (scn === 8) { renderScenario8Chain(keySets, names, regions, unionTotal, scenarioInfo); return; }
+  if (scn === 9) { renderScenario9Split(keySets, names, regions, unionTotal, scenarioInfo); return; }
+  if (scn === 7) {
+    var pairKey = scenarioInfo.pair.join('-');
+    if (identicalConfirmedKey === pairKey) {
+      renderScenario7Identical(keySets, names, regions, unionTotal, scenarioInfo);
+    } else {
+      showIdenticalModal(scenarioInfo);
+    }
+    return;
+  }
+
   var rFn = setSizeFn(n1, n2, n3);
   var r1, r2, r3;
   if (state.mode === 'ratio') {
@@ -1720,16 +1818,714 @@ function renderThreeCircleVenn(keySets, names, regions, unionTotal) {
     if (n1 > 0) svgParts.push(countTag(placements.A, '1', onlyA, state.fontSize + 2, 800, state.colors[1], darkenColor(state.colors[1],0.35)));
     if (n2 > 0) svgParts.push(countTag(placements.B, '2', onlyB, state.fontSize + 2, 800, state.colors[2], darkenColor(state.colors[2],0.35)));
     if (n3 > 0) svgParts.push(countTag(placements.C, '3', onlyC, state.fontSize + 2, 800, state.colors[3], darkenColor(state.colors[3],0.35)));
-    if (n1 > 0 && n2 > 0) svgParts.push(countTag(placements.AB, '12', onlyAB, state.fontSize, 700, mixColors(state.colors[1],state.colors[2]), darkenColor(mixColors(state.colors[1],state.colors[2]),0.35)));
-    if (n1 > 0 && n3 > 0) svgParts.push(countTag(placements.AC, '13', onlyAC, state.fontSize, 700, mixColors(state.colors[1],state.colors[3]), darkenColor(mixColors(state.colors[1],state.colors[3]),0.35)));
-    if (n2 > 0 && n3 > 0) svgParts.push(countTag(placements.BC, '23', onlyBC, state.fontSize, 700, mixColors(state.colors[2],state.colors[3]), darkenColor(mixColors(state.colors[2],state.colors[3]),0.35)));
-    if (n1 > 0 && n2 > 0 && n3 > 0) svgParts.push(countTag(placements.ABC, '123', abc, state.fontSize + 4, 800, mixColorsMultiple([state.colors[1],state.colors[2],state.colors[3]]), darkenColor(mixColors(mixColors(state.colors[1],state.colors[2]),state.colors[3]),0.35)));
+    if (n1 > 0 && n2 > 0 && !suppressAB) svgParts.push(countTag(placements.AB, '12', onlyAB, state.fontSize, 700, mixColors(state.colors[1],state.colors[2]), darkenColor(mixColors(state.colors[1],state.colors[2]),0.35)));
+    if (n1 > 0 && n3 > 0 && !suppressAC) svgParts.push(countTag(placements.AC, '13', onlyAC, state.fontSize, 700, mixColors(state.colors[1],state.colors[3]), darkenColor(mixColors(state.colors[1],state.colors[3]),0.35)));
+    if (n2 > 0 && n3 > 0 && !suppressBC) svgParts.push(countTag(placements.BC, '23', onlyBC, state.fontSize, 700, mixColors(state.colors[2],state.colors[3]), darkenColor(mixColors(state.colors[2],state.colors[3]),0.35)));
+    if (n1 > 0 && n2 > 0 && n3 > 0 && !suppressABC) svgParts.push(countTag(placements.ABC, '123', abc, state.fontSize + 4, 800, mixColorsMultiple([state.colors[1],state.colors[2],state.colors[3]]), darkenColor(mixColors(mixColors(state.colors[1],state.colors[2]),state.colors[3]),0.35)));
   }
 
   var svg = '<svg viewBox="0 0 ' + width + ' ' + height + '" width="100%" height="580" xmlns="http://www.w3.org/2000/svg">' + svgParts.join('') + '</svg>';
 
   document.getElementById('vennContainer').innerHTML = svg;
 }
+// --- 3-list "size-by-ratio" topology classification ---
+// Determines which of 9 possible overlap/containment scenarios the current
+// three lists fall into, so the renderer can pick the right geometry for each
+// (rather than forcing every case through the same generic 3-circle layout,
+// which produces awkward crowded/forced-zero regions for several of them).
+// Only used in ratio mode -- simple mode's fixed-size circles aren't affected.
+function isSubsetOf(X, Y) {
+  var ok = true;
+  X.forEach(function(v) { if (!Y.has(v)) ok = false; });
+  return ok;
+}
+function setsEqual(X, Y) {
+  return X.size === Y.size && isSubsetOf(X, Y);
+}
+function isCoveredByUnion(X, Y, Z) {
+  var ok = true;
+  X.forEach(function(v) { if (!Y.has(v) && !Z.has(v)) ok = false; });
+  return ok;
+}
+function classifyThreeSetScenario(keySets, ab, ac, bc, abc) {
+  var A = keySets[1], B = keySets[2], C = keySets[3];
+
+  if (setsEqual(A, B)) return { scenario: 7, pair: [1,2], third: 3 };
+  if (setsEqual(A, C)) return { scenario: 7, pair: [1,3], third: 2 };
+  if (setsEqual(B, C)) return { scenario: 7, pair: [2,3], third: 1 };
+
+  var AsubB = isSubsetOf(A,B), AsubC = isSubsetOf(A,C);
+  var BsubA = isSubsetOf(B,A), BsubC = isSubsetOf(B,C);
+  var CsubA = isSubsetOf(C,A), CsubB = isSubsetOf(C,B);
+
+  if (AsubB && BsubC) return { scenario: 8, order: [1,2,3] };
+  if (AsubC && CsubB) return { scenario: 8, order: [1,3,2] };
+  if (BsubA && AsubC) return { scenario: 8, order: [2,1,3] };
+  if (BsubC && CsubA) return { scenario: 8, order: [2,3,1] };
+  if (CsubA && AsubB) return { scenario: 8, order: [3,1,2] };
+  if (CsubB && BsubA) return { scenario: 8, order: [3,2,1] };
+
+  if (AsubB) return { scenario: 6, inner: 1, outer: 2, third: 3 };
+  if (AsubC) return { scenario: 6, inner: 1, outer: 3, third: 2 };
+  if (BsubA) return { scenario: 6, inner: 2, outer: 1, third: 3 };
+  if (BsubC) return { scenario: 6, inner: 2, outer: 3, third: 1 };
+  if (CsubA) return { scenario: 6, inner: 3, outer: 1, third: 2 };
+  if (CsubB) return { scenario: 6, inner: 3, outer: 2, third: 1 };
+
+  if (isCoveredByUnion(A,B,C)) return { scenario: 9, inner: 1, outerPair: [2,3], overlap: bc > 0 };
+  if (isCoveredByUnion(B,A,C)) return { scenario: 9, inner: 2, outerPair: [1,3], overlap: ac > 0 };
+  if (isCoveredByUnion(C,A,B)) return { scenario: 9, inner: 3, outerPair: [1,2], overlap: ab > 0 };
+
+  var pairCount = (ab > 0 ? 1 : 0) + (ac > 0 ? 1 : 0) + (bc > 0 ? 1 : 0);
+  if (pairCount === 3) return abc > 0 ? { scenario: 1 } : { scenario: 2 };
+  if (pairCount === 2) return { scenario: 3 };
+  if (pairCount === 1) return { scenario: 4 };
+  return { scenario: 5 };
+}
+
+// Scenario 2: all three pairs overlap but the triple region is structurally
+// empty (impossible to satisfy with three plain circles of any size/spacing
+// without either losing a pairwise overlap or creating a centre region --
+// three equal circles arranged so every pair overlaps will, by simple
+// geometry, essentially always share a common centre region too). Ellipses
+// rotated tangentially around a triangle -- each one elongated "sideways"
+// toward its two neighbours rather than "inward" toward the shared centre --
+// resolve this: every pair still meets in a lens near the edge of the
+// triangle, while the middle stays clear of all three. The layout below is a
+// fixed, hand-verified template (checked numerically -- every pairwise
+// overlap non-empty, the triple intersection empty, across a fine grid
+// sample) rather than one computed from list sizes each render, since
+// distorting these particular ellipses to chase proportional sizing risks
+// re-introducing a centre overlap or collapsing a pairwise one. Only the
+// counts/labels are data-driven, matching the same trade-off already made
+// for the 4-ellipse layout below.
+function renderScenario2Ellipses(keySets, names, regions, unionTotal) {
+  var Rtri = 100, a = 130, b = 90;
+  var ellipses = {
+    1: { cx: -Rtri*Math.cos(30*Math.PI/180), cy: -50, a: a, b: b, rot: 300 },
+    2: { cx:  Rtri*Math.cos(30*Math.PI/180), cy: -50, a: a, b: b, rot: 60 },
+    3: { cx: 0, cy: 100, a: a, b: b, rot: 180 }
+  };
+
+  function ellipseHalfExtents(e) {
+    var rad = e.rot * Math.PI/180;
+    var halfW = Math.sqrt(Math.pow(e.a*Math.cos(rad),2) + Math.pow(e.b*Math.sin(rad),2));
+    var halfH = Math.sqrt(Math.pow(e.a*Math.sin(rad),2) + Math.pow(e.b*Math.cos(rad),2));
+    return { halfW: halfW, halfH: halfH };
+  }
+
+  // Label anchor points -- hand-verified against the fixed geometry above (the
+  // deepest interior point of each region, found the same "pole of
+  // inaccessibility" way the other scenarios sample for at render time; here
+  // it's precomputed once since the shapes themselves never move).
+  var labelPos = {
+    '1':   { x: ellipses[1].cx, y: ellipses[1].cy },
+    '2':   { x: ellipses[2].cx, y: ellipses[2].cy },
+    '3':   { x: ellipses[3].cx, y: ellipses[3].cy },
+    '12':  { x: 0, y: -82 },
+    '13':  { x: -72, y: 42 },
+    '23':  { x: 72, y: 42 }
+  };
+
+  var half1 = ellipseHalfExtents(ellipses[1]), half2 = ellipseHalfExtents(ellipses[2]), half3 = ellipseHalfExtents(ellipses[3]);
+  var titlePad = 1.22;
+  var labelA = { x: ellipses[1].cx - half1.halfW*titlePad, y: ellipses[1].cy - half1.halfH*titlePad, anchor: 'end' };
+  var labelB = { x: ellipses[2].cx + half2.halfW*titlePad, y: ellipses[2].cy - half2.halfH*titlePad, anchor: 'start' };
+  var labelC = { x: ellipses[3].cx, y: ellipses[3].cy + half3.halfH*titlePad, anchor: 'middle' };
+
+  var titleAWidth = measureTextWidth(names[1], state.fontFamily, state.fontSize, 700);
+  var titleBWidth = measureTextWidth(names[2], state.fontFamily, state.fontSize, 700);
+  var titleCWidth = measureTextWidth(names[3], state.fontFamily, state.fontSize, 700);
+
+  var pad = 44;
+  var allX = [
+    ellipses[1].cx-half1.halfW, ellipses[1].cx+half1.halfW, ellipses[2].cx-half2.halfW, ellipses[2].cx+half2.halfW,
+    ellipses[3].cx-half3.halfW, ellipses[3].cx+half3.halfW,
+    labelA.x - titleAWidth, labelB.x + titleBWidth, labelC.x - titleCWidth/2, labelC.x + titleCWidth/2
+  ];
+  var allY = [
+    ellipses[1].cy-half1.halfH, ellipses[1].cy+half1.halfH, ellipses[2].cy-half2.halfH, ellipses[2].cy+half2.halfH,
+    ellipses[3].cy-half3.halfH, ellipses[3].cy+half3.halfH,
+    labelA.y, labelB.y, labelC.y
+  ];
+  var minX = Math.min.apply(null, allX) - pad;
+  var maxX = Math.max.apply(null, allX) + pad;
+  var minY = Math.min.apply(null, allY) - pad;
+  var maxY = Math.max.apply(null, allY) + pad;
+  var width = maxX - minX, height = maxY - minY;
+
+  function tx(p) { return { x: p.x - minX, y: p.y - minY }; }
+
+  // Ellipses are drawn using the SAME translated coordinate space as the
+  // labels below -- drawing them with raw (untranslated) centers here would
+  // leave them positioned relative to the pre-translation origin while the
+  // viewBox starts at (0,0), pushing most or all of each shape off-canvas.
+  var svgParts = [];
+  [1,2,3].forEach(function(i) {
+    var e = ellipses[i];
+    var c = tx({ x: e.cx, y: e.cy });
+    svgParts.push('<ellipse cx="' + c.x + '" cy="' + c.y + '" rx="' + e.a + '" ry="' + e.b + '" transform="rotate(' + e.rot + ' ' + c.x + ' ' + c.y + ')" style="' + circleStyle(state.colors[i]) + '"></ellipse>');
+  });
+
+  if (!state.hideLabels) {
+    function titleTag(pos, content) {
+      var p = tx(pos);
+      svgParts.push('<text x="' + p.x + '" y="' + p.y + '" style="' + textStyle(state.fontSize, 700, pos.anchor) + '">' + content + '</text>');
+    }
+    if (keySets[1].size > 0) titleTag(labelA, escapeHtml(names[1]));
+    if (keySets[2].size > 0) titleTag(labelB, escapeHtml(names[2]));
+    if (keySets[3].size > 0) titleTag(labelC, escapeHtml(names[3]));
+
+    ['1','2','3','12','13','23'].forEach(function(sig) {
+      var count = (regions[sig] || []).length;
+      if (count <= 0) return;
+      var colorList = sig.split('').map(function(d){ return state.colors[+d]; });
+      var fillColor = colorList.length === 1 ? colorList[0] : mixColors(colorList[0], colorList[1]);
+      var textColor = pickTextColorForRegion(fillColor, sig.length);
+      var size = sig.length === 1 ? state.fontSize + 2 : state.fontSize;
+      var weight = sig.length === 1 ? 800 : 700;
+      var p = tx(labelPos[sig]);
+      svgParts.push('<text data-region="' + sig + '" x="' + p.x + '" y="' + (p.y+6) + '" style="' + textStyle(size, weight, 'middle', textColor) + '">' + formatCount(count, unionTotal) + '</text>');
+    });
+    // The triple region (123) is structurally empty by definition of this
+    // scenario -- there is no shared centre for it to occupy -- so it's never
+    // drawn, matching the forced-zero suppression already applied elsewhere.
+  }
+
+  var svg = '<svg viewBox="0 0 ' + width + ' ' + height + '" width="100%" height="580" xmlns="http://www.w3.org/2000/svg">' + svgParts.join('') + '</svg>';
+  document.getElementById('vennContainer').innerHTML = svg;
+}
+
+// Scenario 6: one list is fully contained in another. The outer/third pair
+// gets ordinary 2-list treatment; the contained list is drawn as a smaller
+// circle nested inside its container, flush against the container's left
+// edge (rather than centered or offset upward), with its own title on a
+// leader line reaching outside the container.
+function renderScenario6Nesting(keySets, names, regions, unionTotal, scenarioInfo) {
+  var inner = scenarioInfo.inner, outer = scenarioInfo.outer, third = scenarioInfo.third;
+  var nInner = keySets[inner].size, nOuter = keySets[outer].size, nThird = keySets[third].size;
+
+  // Pull exact counts straight from the regions map (the same map the hover
+  // popups read from) rather than re-deriving them via set arithmetic. This
+  // matters because "inner" being nested inside "outer" doesn't stop "third"
+  // from *also* overlapping some of inner's elements -- since inner ⊆ outer,
+  // any such element is technically in all three lists, even though the
+  // picture only ever draws two circles meeting directly (outer & third).
+  var sigOuterOnly = sigOf([outer]);              // outer, excluding inner and third
+  var sigInnerOuter = sigOf([inner, outer]);       // inner's own elements, excluding third -- this is what's inside the nested circle
+  var sigOuterThird = sigOf([outer, third]);       // outer ∩ third, excluding inner
+  var sigTriple = sigOf([inner, outer, third]);    // in all three -- third also reaching into inner
+
+  var outerOnlyCount = (regions[sigOuterOnly] || []).length;
+  var innerOnlyCount = (regions[sigInnerOuter] || []).length;
+  var outerThirdCount = (regions[sigOuterThird] || []).length;
+  var tripleCount = (regions[sigTriple] || []).length;
+  var outerThirdTotalOverlap = outerThirdCount + tripleCount; // true geometric overlap between the two drawn circles
+
+  var rFn = setSizeFn(nOuter, nThird, nInner);
+  var rOuter = rFn(nOuter), rThird = rFn(nThird), rInner = rFn(nInner);
+
+  var d;
+  if (nOuter === 0 || nThird === 0) {
+    d = rOuter + rThird + 40;
+  } else {
+    var uniqueSum = (nOuter - outerThirdTotalOverlap) + (nThird - outerThirdTotalOverlap);
+    d = (rOuter + rThird) * uniqueSum / (nOuter + nThird);
+  }
+
+  var xOuter = 0, yOuter = 0, xThird = d, yThird = 0;
+
+  // Inner circle sits flush against outer's LEFT edge (shared left tangent),
+  // rather than centered/offset-upward -- this keeps it clear of the
+  // horizontal centerline where outer's own label sits, and reads as "nested
+  // in the far corner" rather than "concentric".
+  //
+  // When there's no genuine data overlap between inner and third
+  // (tripleCount === 0), inner's radius is additionally capped so its right
+  // edge can never reach the outer/third overlap lens -- otherwise, if
+  // inner happens to be nearly as large as outer, it can visually appear to
+  // touch third even though nothing in inner actually overlaps third.
+  var xInner = xOuter - rOuter + rInner, yInner = yOuter;
+  if (tripleCount === 0 && nThird > 0 && outerThirdTotalOverlap > 0) {
+    var overlapLeftEdge = xThird - rThird; // where the outer/third lens begins
+    var maxRInner = (overlapLeftEdge - 8 - (xOuter - rOuter)) / 2;
+    maxRInner = Math.max(20, Math.min(rInner, maxRInner));
+    if (maxRInner < rInner) {
+      rInner = maxRInner;
+      xInner = xOuter - rOuter + rInner;
+    }
+  }
+
+  // When inner is large enough (even flush against outer's left edge) that
+  // its own circle actually reaches third's circle, the two form a real
+  // visual lens -- and if there's a genuine triple overlap in the data,
+  // that lens IS the triple region. In that case the simple "midpoint
+  // between inner's right edge and third's left edge" trick for "outer
+  // only" actually lands inside that lens (mislabeling the triple as outer-
+  // only), so it needs special handling: put the triple label directly in
+  // the real lens, and hunt for a genuinely clear "outer only" spot instead.
+  var innerThirdOverlapStart = Math.max(xInner - rInner, xThird - rThird);
+  var innerThirdOverlapEnd = Math.min(xInner + rInner, xThird + rThird);
+  var innerThirdVisuallyOverlap = tripleCount > 0 && innerThirdOverlapStart < innerThirdOverlapEnd;
+
+  var outerOnlyMid, outerOnlyMidY;
+  if (innerThirdVisuallyOverlap) {
+    outerOnlyMid = xOuter; outerOnlyMidY = yOuter; // placeholder, replaced by the search below
+    var bestClearance = -Infinity;
+    for (var rf = 0.5; rf <= 0.95; rf += 0.05) {
+      for (var deg = 5; deg <= 175; deg += 5) {
+        var rad = deg * Math.PI / 180;
+        var px = xOuter + rOuter * rf * Math.cos(rad);
+        var py = yOuter + rOuter * rf * Math.sin(rad); // positive = south (toward the bottom of the diagram)
+        if (Math.sqrt(Math.pow(px-xOuter,2)+Math.pow(py-yOuter,2)) > rOuter - 5) continue;
+        var clearInner = Math.sqrt(Math.pow(px-xInner,2)+Math.pow(py-yInner,2)) - rInner;
+        var clearThird = Math.sqrt(Math.pow(px-xThird,2)+Math.pow(py-yThird,2)) - rThird;
+        var clearance = Math.min(clearInner, clearThird);
+        if (clearance > bestClearance) { bestClearance = clearance; outerOnlyMid = px; outerOnlyMidY = py; }
+      }
+    }
+  } else {
+    // "Outer only" sits at the midpoint between inner's right edge and
+    // third's left edge -- the genuine remaining crescent of outer once
+    // inner's disk and the third-overlap lens are both accounted for.
+    outerOnlyMid = ((xInner + rInner) + (xThird - rThird)) / 2;
+    outerOnlyMidY = yOuter;
+  }
+  var overlapMid = ((xThird - rThird) + (xOuter + rOuter)) / 2;
+  var thirdOnlyMid = ((xOuter + rOuter) + (xThird + rThird)) / 2;
+
+  var k = 1.28, diag = Math.SQRT1_2;
+  var titleOuterX = xOuter - rOuter*k*diag, titleOuterY = yOuter - rOuter*k*diag;
+  var titleThirdX = xThird + rThird*k*diag, titleThirdY = yThird - rThird*k*diag;
+
+  // Inner's leader line: straight up and out through outer's top boundary
+  var leaderStartX = xInner, leaderStartY = yInner - rInner;
+  var leaderEndX = xInner, leaderEndY = yOuter - rOuter - 34;
+  var innerLabelX = leaderEndX, innerLabelY = leaderEndY - 12;
+
+  // If third also reaches into inner's territory, that overlap needs its own
+  // label. When the circles genuinely intersect on-screen, the label sits
+  // directly in that real lens with no leader line; otherwise (the data
+  // says they overlap but the drawn circles don't actually touch) it gets a
+  // leader line pointing from inner's edge toward third's center instead.
+  var tripleLeaderStart = null, tripleLeaderEnd = null, tripleLabelPos = null;
+  if (tripleCount > 0 && innerThirdVisuallyOverlap) {
+    tripleLabelPos = { x: (innerThirdOverlapStart + innerThirdOverlapEnd) / 2, y: yOuter };
+  } else if (tripleCount > 0) {
+    var dxIT = xThird - xInner, dyIT = yThird - yInner;
+    var distIT = Math.sqrt(dxIT*dxIT + dyIT*dyIT) || 1;
+    var dirIT = { x: dxIT/distIT, y: dyIT/distIT };
+    tripleLeaderStart = { x: xInner + dirIT.x*rInner, y: yInner + dirIT.y*rInner };
+    tripleLeaderEnd = { x: tripleLeaderStart.x + dirIT.x*46, y: tripleLeaderStart.y + dirIT.y*46 };
+    tripleLabelPos = { x: tripleLeaderEnd.x + dirIT.x*14, y: tripleLeaderEnd.y + dirIT.y*14 };
+  }
+
+  var titleOuterWidth = measureTextWidth(names[outer], state.fontFamily, state.fontSize, 700);
+  var titleThirdWidth = measureTextWidth(names[third], state.fontFamily, state.fontSize, 700);
+  var titleInnerWidth = measureTextWidth(names[inner], state.fontFamily, state.fontSize, 700);
+
+  var pad = 40;
+  var padTop = state.fontSize + 20;
+  var allX = [xOuter-rOuter, xOuter+rOuter, xThird-rThird, xThird+rThird, titleOuterX-titleOuterWidth, titleThirdX+titleThirdWidth, innerLabelX-titleInnerWidth/2, innerLabelX+titleInnerWidth/2, outerOnlyMid];
+  var allY = [yOuter-rOuter, yOuter+rOuter, yThird-rThird, yThird+rThird, titleOuterY, titleThirdY, innerLabelY, outerOnlyMidY];
+  if (tripleLabelPos) { allX.push(tripleLabelPos.x); allY.push(tripleLabelPos.y); }
+  var minX = Math.min.apply(null, allX) - pad;
+  var maxX = Math.max.apply(null, allX) + pad;
+  var minY = Math.min.apply(null, allY) - padTop;
+  var maxY = Math.max.apply(null, allY) + pad;
+  var width = maxX - minX, height = maxY - minY;
+
+  function tx(px, py) { return { x: px - minX, y: py - minY }; }
+
+  var parts = [];
+  var cOuter = tx(xOuter, yOuter), cThird = tx(xThird, yThird), cInner = tx(xInner, yInner);
+  parts.push('<circle cx="' + cOuter.x + '" cy="' + cOuter.y + '" r="' + rOuter + '" style="' + circleStyle(state.colors[outer]) + '"></circle>');
+  parts.push('<circle cx="' + cThird.x + '" cy="' + cThird.y + '" r="' + rThird + '" style="' + circleStyle(state.colors[third]) + '"></circle>');
+  parts.push('<circle cx="' + cInner.x + '" cy="' + cInner.y + '" r="' + rInner + '" style="' + circleStyle(state.colors[inner]) + '"></circle>');
+
+  if (!state.hideLabels) {
+    var to = tx(titleOuterX, titleOuterY), tt = tx(titleThirdX, titleThirdY);
+    parts.push('<text x="' + to.x + '" y="' + to.y + '" style="' + textStyle(state.fontSize, 700, 'end') + '">' + escapeHtml(names[outer]) + '</text>');
+    parts.push('<text x="' + tt.x + '" y="' + tt.y + '" style="' + textStyle(state.fontSize, 700, 'start') + '">' + escapeHtml(names[third]) + '</text>');
+
+    var ls = tx(leaderStartX, leaderStartY), le = tx(leaderEndX, leaderEndY);
+    parts.push('<line x1="' + ls.x + '" y1="' + ls.y + '" x2="' + le.x + '" y2="' + le.y + '" stroke="' + darkenColor(state.colors[inner], 0.35) + '" stroke-width="1.5"></line>');
+    var il = tx(innerLabelX, innerLabelY);
+    parts.push('<text x="' + il.x + '" y="' + il.y + '" style="' + textStyle(state.fontSize, 700, 'middle') + '">' + escapeHtml(names[inner]) + '</text>');
+
+    var oo = tx(outerOnlyMid, outerOnlyMidY), ov = tx(overlapMid, yOuter), tto = tx(thirdOnlyMid, yOuter);
+    var outerTextColor = pickTextColorForRegion(state.colors[outer], 1);
+    var thirdTextColor = pickTextColorForRegion(state.colors[third], 1);
+    var overlapTextColor = pickTextColorForRegion(mixColors(state.colors[outer], state.colors[third]), 2);
+    if (outerOnlyCount > 0) parts.push('<text data-region="' + sigOuterOnly + '" x="' + oo.x + '" y="' + (oo.y+6) + '" style="' + textStyle(state.fontSize + 2, 800, 'middle', outerTextColor) + '">' + formatCount(outerOnlyCount, unionTotal) + '</text>');
+    if (outerThirdCount > 0) parts.push('<text data-region="' + sigOuterThird + '" x="' + ov.x + '" y="' + (ov.y+6) + '" style="' + textStyle(state.fontSize + 4, 800, 'middle', overlapTextColor) + '">' + formatCount(outerThirdCount, unionTotal) + '</text>');
+    if (nThird > 0) {
+      var sigThirdOnly = sigOf([third]);
+      var thirdOnlyCount = (regions[sigThirdOnly] || []).length;
+      if (thirdOnlyCount > 0) parts.push('<text data-region="' + sigThirdOnly + '" x="' + tto.x + '" y="' + (tto.y+6) + '" style="' + textStyle(state.fontSize + 2, 800, 'middle', thirdTextColor) + '">' + formatCount(thirdOnlyCount, unionTotal) + '</text>');
+    }
+
+    var innerTextColor = pickTextColorForRegion(state.colors[inner], 1);
+    var ic = tx(xInner, yInner);
+    if (innerOnlyCount > 0) parts.push('<text data-region="' + sigInnerOuter + '" x="' + ic.x + '" y="' + (ic.y+6) + '" style="' + textStyle(state.fontSize, 800, 'middle', innerTextColor) + '">' + formatCount(innerOnlyCount, unionTotal) + '</text>');
+
+    if (tripleCount > 0 && tripleLabelPos) {
+      var tripleColor = mixColorsMultiple([state.colors[inner], state.colors[outer], state.colors[third]]);
+      if (tripleLeaderStart) {
+        var tls = tx(tripleLeaderStart.x, tripleLeaderStart.y), tle = tx(tripleLeaderEnd.x, tripleLeaderEnd.y);
+        parts.push('<line x1="' + tls.x + '" y1="' + tls.y + '" x2="' + tle.x + '" y2="' + tle.y + '" stroke="' + darkenColor(tripleColor, 0.35) + '" stroke-width="1.5"></line>');
+      }
+      var tlp = tx(tripleLabelPos.x, tripleLabelPos.y);
+      parts.push('<text data-region="' + sigTriple + '" x="' + tlp.x + '" y="' + (tlp.y+6) + '" style="' + textStyle(state.fontSize, 800, 'middle', pickTextColorForRegion(tripleColor, 3)) + '">' + formatCount(tripleCount, unionTotal) + '</text>');
+    }
+  }
+
+  var svg = '<svg viewBox="0 0 ' + width + ' ' + height + '" width="100%" height="580" xmlns="http://www.w3.org/2000/svg">' + parts.join('') + '</svg>';
+  document.getElementById('vennContainer').innerHTML = svg;
+}
+
+// Scenario 8: chained containment (innermost ⊆ middle ⊆ outermost). Drawn as
+// circles sharing a common left tangent line (rather than a shared center),
+// so the nesting reads as "each one grows out from the same left edge"
+// instead of a bullseye -- all three still meet at that one shared border.
+// The two inner levels get leader-line titles stacked above the outermost
+// circle so they stay clear of it regardless of how close their radii are.
+function renderScenario8Chain(keySets, names, regions, unionTotal, scenarioInfo) {
+  var order = scenarioInfo.order; // [innermost, middle, outermost] list indices
+  var innermost = order[0], middle = order[1], outermost = order[2];
+  var nIn = keySets[innermost].size, nMid = keySets[middle].size, nOut = keySets[outermost].size;
+
+  var sigOnlyOut = sigOf([outermost]);
+  var sigOnlyMid = sigOf([middle, outermost]);
+  var sigAllThree = sigOf([innermost, middle, outermost]);
+  var onlyOutCount = (regions[sigOnlyOut] || []).length;
+  var onlyMidCount = (regions[sigOnlyMid] || []).length;
+  var innCount = (regions[sigAllThree] || []).length;
+
+  var rFn = setSizeFn(nOut, nMid, nIn);
+  var rOut = rFn(nOut), rMid = rFn(nMid), rIn = rFn(nIn);
+
+  // All three centers sit on the same horizontal line, each offset from a
+  // shared left tangent (x=0) by its own radius -- so every circle touches
+  // that same left border, and bigger circles simply reach further right.
+  var cy = 0;
+  var cxOut = rOut, cxMid = rMid, cxIn = rIn;
+
+  // Ring label positions: midway between the relevant pair of right edges
+  var outLabelX = ((cxMid + rMid) + (cxOut + rOut)) / 2, outLabelY = cy;
+  var midLabelX = ((cxIn + rIn) + (cxMid + rMid)) / 2, midLabelY = cy;
+  var innLabelX = cxIn, innLabelY = cy;
+
+  // Ray-circle exit point: where a ray from (startX,startY) in direction
+  // (dirX,dirY) -- a unit vector -- exits the given circle. Used so each
+  // nested circle's leader line can keep travelling in its own compass
+  // direction until it's actually clear of the outermost circle, rather than
+  // stopping at a fixed offset that might still land inside it.
+  function rayExitPoint(startX, startY, dirX, dirY, circleX, circleY, circleR) {
+    var ox = startX - circleX, oy = startY - circleY;
+    var b = 2 * (ox*dirX + oy*dirY);
+    var c = ox*ox + oy*oy - circleR*circleR;
+    var disc = b*b - 4*c;
+    if (disc < 0) return { x: startX, y: startY };
+    var t = (-b + Math.sqrt(disc)) / 2;
+    return { x: startX + dirX*t, y: startY + dirY*t };
+  }
+
+  // Each circle's leader touches a different compass point on its OWN
+  // boundary -- outermost at its top, middle at its south-east point,
+  // innermost at its east point -- and then keeps travelling in that same
+  // direction until clear of the outermost circle. Three different
+  // directions means the three titles end up spread around the diagram
+  // rather than all stacked above it, so they can't collide regardless of
+  // how close the circles' sizes are.
+  var outLeaderStart = { x: cxOut, y: cy - rOut };
+  var outLeaderEnd = { x: cxOut, y: cy - rOut - 26 };
+  var titleOutPos = { x: cxOut, y: outLeaderEnd.y - 12 };
+
+  var seDir = { x: Math.SQRT1_2, y: Math.SQRT1_2 };
+  var midLeaderStart = { x: cxMid + rMid*seDir.x, y: cy + rMid*seDir.y };
+  var midExit = rayExitPoint(midLeaderStart.x, midLeaderStart.y, seDir.x, seDir.y, cxOut, cy, rOut);
+  var midLeaderEnd = { x: midExit.x + seDir.x*24, y: midExit.y + seDir.y*24 };
+  var midTitlePos = { x: midLeaderEnd.x + seDir.x*10, y: midLeaderEnd.y + seDir.y*10 };
+
+  var neDir = { x: Math.SQRT1_2, y: -Math.SQRT1_2 };
+  var inLeaderStart = { x: cxIn + rIn*neDir.x, y: cy + rIn*neDir.y };
+  var inExit = rayExitPoint(inLeaderStart.x, inLeaderStart.y, neDir.x, neDir.y, cxOut, cy, rOut);
+  var inLeaderEnd = { x: inExit.x + neDir.x*24, y: inExit.y + neDir.y*24 };
+  var inTitlePos = { x: inLeaderEnd.x + neDir.x*10, y: inLeaderEnd.y + neDir.y*10 };
+
+  var titleOutWidth = measureTextWidth(names[outermost], state.fontFamily, state.fontSize, 700);
+  var titleMidWidth = measureTextWidth(names[middle], state.fontFamily, state.fontSize, 700);
+  var titleInWidth = measureTextWidth(names[innermost], state.fontFamily, state.fontSize, 700);
+
+  var pad = 40;
+  var allX = [0, cxOut+rOut, titleOutPos.x-titleOutWidth/2, titleOutPos.x+titleOutWidth/2,
+              midTitlePos.x, midTitlePos.x+titleMidWidth,
+              inTitlePos.x, inTitlePos.x+titleInWidth];
+  var allY = [cy-rOut, cy+rOut, titleOutPos.y, midTitlePos.y, inTitlePos.y];
+  var minX = Math.min.apply(null, allX) - pad;
+  var maxX = Math.max.apply(null, allX) + pad;
+  var minY = Math.min.apply(null, allY) - pad;
+  var maxY = Math.max.apply(null, allY) + pad;
+  var width = maxX - minX, height = maxY - minY;
+
+  function tx(px, py) { return { x: px - minX, y: py - minY }; }
+
+  var parts = [];
+  var cOut = tx(cxOut,cy), cMid = tx(cxMid,cy), cIn = tx(cxIn,cy);
+  parts.push('<circle cx="' + cOut.x + '" cy="' + cOut.y + '" r="' + rOut + '" style="' + circleStyle(state.colors[outermost]) + '"></circle>');
+  parts.push('<circle cx="' + cMid.x + '" cy="' + cMid.y + '" r="' + rMid + '" style="' + circleStyle(state.colors[middle]) + '"></circle>');
+  parts.push('<circle cx="' + cIn.x + '" cy="' + cIn.y + '" r="' + rIn + '" style="' + circleStyle(state.colors[innermost]) + '"></circle>');
+
+  if (!state.hideLabels) {
+    var ols = tx(outLeaderStart.x, outLeaderStart.y), ole = tx(outLeaderEnd.x, outLeaderEnd.y);
+    parts.push('<line x1="' + ols.x + '" y1="' + ols.y + '" x2="' + ole.x + '" y2="' + ole.y + '" stroke="' + darkenColor(state.colors[outermost],0.35) + '" stroke-width="1.5"></line>');
+    var to = tx(titleOutPos.x, titleOutPos.y);
+    parts.push('<text x="' + to.x + '" y="' + (to.y+6) + '" style="' + textStyle(state.fontSize, 700, 'middle') + '">' + escapeHtml(names[outermost]) + '</text>');
+
+    var mls = tx(midLeaderStart.x, midLeaderStart.y), mle = tx(midLeaderEnd.x, midLeaderEnd.y);
+    parts.push('<line x1="' + mls.x + '" y1="' + mls.y + '" x2="' + mle.x + '" y2="' + mle.y + '" stroke="' + darkenColor(state.colors[middle],0.35) + '" stroke-width="1.5"></line>');
+    var mtp = tx(midTitlePos.x, midTitlePos.y);
+    parts.push('<text x="' + mtp.x + '" y="' + (mtp.y+6) + '" style="' + textStyle(state.fontSize, 700, 'start') + '">' + escapeHtml(names[middle]) + '</text>');
+
+    var ils = tx(inLeaderStart.x, inLeaderStart.y), ile = tx(inLeaderEnd.x, inLeaderEnd.y);
+    parts.push('<line x1="' + ils.x + '" y1="' + ils.y + '" x2="' + ile.x + '" y2="' + ile.y + '" stroke="' + darkenColor(state.colors[innermost],0.35) + '" stroke-width="1.5"></line>');
+    var itp = tx(inTitlePos.x, inTitlePos.y);
+    parts.push('<text x="' + itp.x + '" y="' + (itp.y+6) + '" style="' + textStyle(state.fontSize, 700, 'start') + '">' + escapeHtml(names[innermost]) + '</text>');
+
+    var outTextColor = pickTextColorForRegion(state.colors[outermost], 1);
+    var midTextColor = pickTextColorForRegion(state.colors[middle], 1);
+    var inTextColor = pickTextColorForRegion(state.colors[innermost], 1);
+    var ol = tx(outLabelX, outLabelY), ml = tx(midLabelX, midLabelY), il = tx(innLabelX, innLabelY);
+    if (onlyOutCount > 0) parts.push('<text data-region="' + sigOnlyOut + '" x="' + ol.x + '" y="' + (ol.y+6) + '" style="' + textStyle(state.fontSize+2, 800, 'middle', outTextColor) + '">' + formatCount(onlyOutCount, unionTotal) + '</text>');
+    if (onlyMidCount > 0) parts.push('<text data-region="' + sigOnlyMid + '" x="' + ml.x + '" y="' + (ml.y+6) + '" style="' + textStyle(state.fontSize+1, 800, 'middle', midTextColor) + '">' + formatCount(onlyMidCount, unionTotal) + '</text>');
+    if (innCount > 0) parts.push('<text data-region="' + sigAllThree + '" x="' + il.x + '" y="' + (il.y+6) + '" style="' + textStyle(state.fontSize, 800, 'middle', inTextColor) + '">' + formatCount(innCount, unionTotal) + '</text>');
+  }
+
+  var svg = '<svg viewBox="0 0 ' + width + ' ' + height + '" width="100%" height="580" xmlns="http://www.w3.org/2000/svg">' + parts.join('') + '</svg>';
+  document.getElementById('vennContainer').innerHTML = svg;
+}
+
+// Scenario 9: one list is entirely covered by the union of the other two,
+// with no element in both -- so it's represented as two smaller circles, one
+// nested in each container, sized by however much of the split list each one
+// actually holds. In the 9B sub-case (containers overlap each other), both
+// split circles are kept clear of that shared overlap region.
+function renderScenario9Split(keySets, names, regions, unionTotal, scenarioInfo) {
+  var inner = scenarioInfo.inner;
+  var outX = scenarioInfo.outerPair[0], outY = scenarioInfo.outerPair[1];
+  var nX = keySets[outX].size, nY = keySets[outY].size;
+  var is9B = !!scenarioInfo.overlap;
+
+  var sigOnlyX = sigOf([outX]);
+  var sigOnlyY = sigOf([outY]);
+  var sigXY = sigOf([outX, outY]);
+  var sigInnerX = sigOf([inner, outX]);
+  var sigInnerY = sigOf([inner, outY]);
+
+  var onlyXCount = (regions[sigOnlyX] || []).length;
+  var onlyYCount = (regions[sigOnlyY] || []).length;
+  var xyOverlap = (regions[sigXY] || []).length;
+  var innerInX = (regions[sigInnerX] || []).length;
+  var innerInY = (regions[sigInnerY] || []).length;
+
+  var rFn = setSizeFn(nX, nY, Math.max(innerInX, innerInY));
+  var rX = rFn(nX), rY = rFn(nY);
+  var rInX = innerInX > 0 ? rFn(innerInX) : 0;
+  var rInY = innerInY > 0 ? rFn(innerInY) : 0;
+
+  var d;
+  if (nX === 0 || nY === 0) {
+    d = rX + rY + 40;
+  } else {
+    var uniqueSum = (nX - xyOverlap) + (nY - xyOverlap);
+    d = (rX + rY) * uniqueSum / (nX + nY);
+  }
+
+  var xX = 0, yX = 0, xY = d, yY = 0;
+
+  // Nested split-circles sit on the outer/far side of each container, well
+  // clear of any X-Y overlap region in the middle.
+  var maxOffsetX = Math.max(0, rX - rInX - 10);
+  var maxOffsetY = Math.max(0, rY - rInY - 10);
+  var xInX = xX - maxOffsetX * 0.55, yInX = yX;
+  var xInY = xY + maxOffsetY * 0.55, yInY = yY;
+
+  // Main titles sit SE/SW (below the diagram) in both 9A and 9B -- this keeps
+  // them clear of the split-circle leader lines, which always go up, and
+  // reads consistently whether or not the two containers themselves overlap.
+  var k = 1.28, diag = Math.SQRT1_2;
+  var titleYSign = 1;
+  var titleXX = xX - rX*k*diag, titleXY = yX + titleYSign*rX*k*diag;
+  var titleYX = xY + rY*k*diag, titleYY = yY + titleYSign*rY*k*diag;
+
+  // Leader lines for the two split-circles, pointing further outward (away from center) and up
+  var leaderDirX = { x: -Math.SQRT1_2, y: -Math.SQRT1_2 };
+  var leaderDirY = { x: Math.SQRT1_2, y: -Math.SQRT1_2 };
+  var leaderStartX_ = { x: xInX + leaderDirX.x*rInX, y: yInX + leaderDirX.y*rInX };
+  var leaderEndX_ = { x: xX - rX - 34, y: yX - rX - 34 };
+  var innerLabelXPos = { x: leaderEndX_.x - 14, y: leaderEndX_.y - 14 };
+  var leaderStartY_ = { x: xInY + leaderDirY.x*rInY, y: yInY + leaderDirY.y*rInY };
+  var leaderEndY_ = { x: xY + rY + 34, y: yY - rY - 34 };
+  var innerLabelYPos = { x: leaderEndY_.x + 14, y: leaderEndY_.y - 14 };
+
+  var titleXWidth = measureTextWidth(names[outX], state.fontFamily, state.fontSize, 700);
+  var titleYWidth = measureTextWidth(names[outY], state.fontFamily, state.fontSize, 700);
+  var titleInWidth = measureTextWidth(names[inner], state.fontFamily, state.fontSize, 700);
+
+  var pad = 40;
+  var padTop = state.fontSize + 20;
+  var allX = [xX-rX, xY+rY, titleXX-titleXWidth, titleYX+titleYWidth, innerLabelXPos.x-titleInWidth, innerLabelYPos.x+titleInWidth];
+  var allY = [yX-rX, yY-rY, titleXY, titleYY, innerLabelXPos.y, innerLabelYPos.y, yX+rX, yY+rY];
+  var minX = Math.min.apply(null, allX) - pad;
+  var maxX = Math.max.apply(null, allX) + pad;
+  var minY = Math.min.apply(null, allY) - padTop;
+  var maxY = Math.max.apply(null, allY) + pad;
+  var width = maxX - minX, height = maxY - minY;
+
+  function tx(px, py) { return { x: px - minX, y: py - minY }; }
+
+  var parts = [];
+  var cX = tx(xX,yX), cY = tx(xY,yY), cInX = tx(xInX,yInX), cInY = tx(xInY,yInY);
+  parts.push('<circle cx="' + cX.x + '" cy="' + cX.y + '" r="' + rX + '" style="' + circleStyle(state.colors[outX]) + '"></circle>');
+  parts.push('<circle cx="' + cY.x + '" cy="' + cY.y + '" r="' + rY + '" style="' + circleStyle(state.colors[outY]) + '"></circle>');
+  if (innerInX > 0) parts.push('<circle cx="' + cInX.x + '" cy="' + cInX.y + '" r="' + rInX + '" style="' + circleStyle(state.colors[inner]) + '"></circle>');
+  if (innerInY > 0) parts.push('<circle cx="' + cInY.x + '" cy="' + cInY.y + '" r="' + rInY + '" style="' + circleStyle(state.colors[inner]) + '"></circle>');
+
+  if (!state.hideLabels) {
+    var tX = tx(titleXX, titleXY), tY = tx(titleYX, titleYY);
+    parts.push('<text x="' + tX.x + '" y="' + tX.y + '" style="' + textStyle(state.fontSize, 700, 'end') + '">' + escapeHtml(names[outX]) + '</text>');
+    parts.push('<text x="' + tY.x + '" y="' + tY.y + '" style="' + textStyle(state.fontSize, 700, 'start') + '">' + escapeHtml(names[outY]) + '</text>');
+
+    if (innerInX > 0) {
+      var lsX = tx(leaderStartX_.x, leaderStartX_.y), leX = tx(leaderEndX_.x, leaderEndX_.y);
+      parts.push('<line x1="' + lsX.x + '" y1="' + lsX.y + '" x2="' + leX.x + '" y2="' + leX.y + '" stroke="' + darkenColor(state.colors[inner],0.35) + '" stroke-width="1.5"></line>');
+      var ilX = tx(innerLabelXPos.x, innerLabelXPos.y);
+      parts.push('<text x="' + ilX.x + '" y="' + (ilX.y+6) + '" style="' + textStyle(state.fontSize, 700, 'end') + '">' + escapeHtml(names[inner]) + '</text>');
+    }
+    if (innerInY > 0) {
+      var lsY = tx(leaderStartY_.x, leaderStartY_.y), leY = tx(leaderEndY_.x, leaderEndY_.y);
+      parts.push('<line x1="' + lsY.x + '" y1="' + lsY.y + '" x2="' + leY.x + '" y2="' + leY.y + '" stroke="' + darkenColor(state.colors[inner],0.35) + '" stroke-width="1.5"></line>');
+      var ilY = tx(innerLabelYPos.x, innerLabelYPos.y);
+      parts.push('<text x="' + ilY.x + '" y="' + (ilY.y+6) + '" style="' + textStyle(state.fontSize, 700, 'start') + '">' + escapeHtml(names[inner]) + '</text>');
+    }
+
+    // Exclusive counts sit on the *inner-facing* side of each circle (toward
+    // the other container) and below the horizontal center line -- clear of
+    // the split sub-circle (which lives on the outer/far side) and clear of
+    // the X∩Y overlap label (which sits on the center line itself).
+    var xTextColor = pickTextColorForRegion(state.colors[outX], 1);
+    var yTextColor = pickTextColorForRegion(state.colors[outY], 1);
+    var xOnlyPos = tx(xX + rX*0.38, yX + rX*0.4), yOnlyPos = tx(xY - rY*0.38, yY + rY*0.4);
+    if (onlyXCount > 0) parts.push('<text data-region="' + sigOnlyX + '" x="' + xOnlyPos.x + '" y="' + (xOnlyPos.y+6) + '" style="' + textStyle(state.fontSize+2, 800, 'middle', xTextColor) + '">' + formatCount(onlyXCount, unionTotal) + '</text>');
+    if (onlyYCount > 0) parts.push('<text data-region="' + sigOnlyY + '" x="' + yOnlyPos.x + '" y="' + (yOnlyPos.y+6) + '" style="' + textStyle(state.fontSize+2, 800, 'middle', yTextColor) + '">' + formatCount(onlyYCount, unionTotal) + '</text>');
+
+    if (xyOverlap > 0) {
+      var overlapMid9 = ((xY - rY) + (xX + rX)) / 2;
+      var ovPos = tx(overlapMid9, 0);
+      var ovColor = pickTextColorForRegion(mixColors(state.colors[outX], state.colors[outY]), 2);
+      parts.push('<text data-region="' + sigXY + '" x="' + ovPos.x + '" y="' + (ovPos.y+6) + '" style="' + textStyle(state.fontSize+4, 800, 'middle', ovColor) + '">' + formatCount(xyOverlap, unionTotal) + '</text>');
+    }
+
+    if (innerInX > 0) {
+      var inXColor = pickTextColorForRegion(state.colors[inner], 1);
+      var inXPos = tx(xInX, yInX);
+      parts.push('<text data-region="' + sigInnerX + '" x="' + inXPos.x + '" y="' + (inXPos.y+6) + '" style="' + textStyle(state.fontSize, 800, 'middle', inXColor) + '">' + formatCount(innerInX, unionTotal) + '</text>');
+    }
+    if (innerInY > 0) {
+      var inYColor = pickTextColorForRegion(state.colors[inner], 1);
+      var inYPos = tx(xInY, yInY);
+      parts.push('<text data-region="' + sigInnerY + '" x="' + inYPos.x + '" y="' + (inYPos.y+6) + '" style="' + textStyle(state.fontSize, 800, 'middle', inYColor) + '">' + formatCount(innerInY, unionTotal) + '</text>');
+    }
+  }
+
+  var svg = '<svg viewBox="0 0 ' + width + ' ' + height + '" width="100%" height="580" xmlns="http://www.w3.org/2000/svg">' + parts.join('') + '</svg>';
+  document.getElementById('vennContainer').innerHTML = svg;
+}
+
+// Scenario 7: two lists are identical. Once confirmed via the modal, they're
+// merged into a single striped circle (alternating between both list's
+// colors) and treated as one side of an ordinary 2-list diagram against the
+// third list.
+function renderScenario7Identical(keySets, names, regions, unionTotal, scenarioInfo) {
+  var pairIdx = scenarioInfo.pair, thirdIdx = scenarioInfo.third;
+  var mergedSet = keySets[pairIdx[0]];
+  var nMerged = mergedSet.size, nThird = keySets[thirdIdx].size;
+
+  var sigMergedOnly = sigOf(pairIdx);
+  var sigOverlap = sigOf(pairIdx.concat([thirdIdx]));
+  var sigThirdOnly = sigOf([thirdIdx]);
+  var overlap = (regions[sigOverlap] || []).length;
+
+  var rFn = setSizeFn(nMerged, nThird);
+  var rM = rFn(nMerged), rT = rFn(nThird);
+
+  var d;
+  if (nMerged === 0 || nThird === 0) {
+    d = rM + rT + 40;
+  } else {
+    var uniqueSum = (nMerged - overlap) + (nThird - overlap);
+    d = (rM + rT) * uniqueSum / (nMerged + nThird);
+  }
+
+  var xM = 0, yM = 0, xT = d, yT = 0;
+  var mergedOnlyMid = ((xM - rM) + (xT - rT)) / 2;
+  var overlapMid = ((xT - rT) + (xM + rM)) / 2;
+  var thirdOnlyMid = ((xM + rM) + (xT + rT)) / 2;
+
+  var k = 1.28, diag = Math.SQRT1_2;
+  var titleMX = xM - rM*k*diag, titleMY = yM - rM*k*diag;
+  var titleTX = xT + rT*k*diag, titleTY = yT - rT*k*diag;
+
+  var color1 = state.colors[pairIdx[0]], color2 = state.colors[pairIdx[1]];
+  var mergedName = names[pairIdx[0]] + ' = ' + names[pairIdx[1]];
+
+  var titleMWidth = measureTextWidth(mergedName, state.fontFamily, state.fontSize, 700);
+  var titleTWidth = measureTextWidth(names[thirdIdx], state.fontFamily, state.fontSize, 700);
+
+  var pad = 40, padTop = state.fontSize + 20;
+  var minX = Math.min(xM-rM, xT-rT, titleMX-titleMWidth) - pad;
+  var maxX = Math.max(xM+rM, xT+rT, titleTX+titleTWidth) + pad;
+  var minY = Math.min(yM-rM, yT-rT, titleMY, titleTY) - padTop;
+  var maxY = Math.max(yM+rM, yT+rT) + pad;
+  var width = maxX - minX, height = maxY - minY;
+
+  function tx(px, py) { return { x: px - minX, y: py - minY }; }
+
+  var cM = tx(xM, yM), cT = tx(xT, yT);
+  var patternId = 'stripes' + pairIdx[0] + pairIdx[1];
+  var sw = 10;
+  var defs = '<defs><pattern id="' + patternId + '" width="' + (sw*2) + '" height="' + (sw*2) + '" patternTransform="rotate(45)" patternUnits="userSpaceOnUse">' +
+    '<rect width="' + sw + '" height="' + (sw*2) + '" fill="' + color1 + '" fill-opacity="0.45"></rect>' +
+    '<rect x="' + sw + '" width="' + sw + '" height="' + (sw*2) + '" fill="' + color2 + '" fill-opacity="0.45"></rect>' +
+    '</pattern></defs>';
+
+  var parts = [defs];
+  var mixed = mixColors(color1, color2);
+  var strokeColor = state.showBorders ? darkenColor(mixed, 0.35) : 'none';
+  var strokeW = state.showBorders ? state.borderThickness : 0;
+  parts.push('<circle cx="' + cM.x + '" cy="' + cM.y + '" r="' + rM + '" style="fill:url(#' + patternId + '); stroke:' + strokeColor + '; stroke-width:' + strokeW + ';"></circle>');
+  parts.push('<circle cx="' + cT.x + '" cy="' + cT.y + '" r="' + rT + '" style="' + circleStyle(state.colors[thirdIdx]) + '"></circle>');
+
+  if (!state.hideLabels) {
+    var tM = tx(titleMX, titleMY), tT = tx(titleTX, titleTY);
+    parts.push('<text x="' + tM.x + '" y="' + tM.y + '" style="' + textStyle(state.fontSize, 700, 'end') + '">' + escapeHtml(mergedName) + '</text>');
+    parts.push('<text x="' + tT.x + '" y="' + tT.y + '" style="' + textStyle(state.fontSize, 700, 'start') + '">' + escapeHtml(names[thirdIdx]) + '</text>');
+
+    var mOnlyCount = (regions[sigMergedOnly] || []).length, tOnlyCount = (regions[sigThirdOnly] || []).length;
+    var mOnlyPos = tx(mergedOnlyMid, 0), ovPos = tx(overlapMid, 0), tOnlyPos = tx(thirdOnlyMid, 0);
+    var mColor = pickTextColorForRegion(mixed, 1);
+    var tColor = pickTextColorForRegion(state.colors[thirdIdx], 1);
+    var ovColor = pickTextColorForRegion(mixColors(mixed, state.colors[thirdIdx]), 2);
+    if (mOnlyCount > 0) parts.push('<text data-region="' + sigMergedOnly + '" x="' + mOnlyPos.x + '" y="' + (mOnlyPos.y+6) + '" style="' + textStyle(state.fontSize+2, 800, 'middle', mColor) + '">' + formatCount(mOnlyCount, unionTotal) + '</text>');
+    if (overlap > 0) parts.push('<text data-region="' + sigOverlap + '" x="' + ovPos.x + '" y="' + (ovPos.y+6) + '" style="' + textStyle(state.fontSize+4, 800, 'middle', ovColor) + '">' + formatCount(overlap, unionTotal) + '</text>');
+    if (tOnlyCount > 0) parts.push('<text data-region="' + sigThirdOnly + '" x="' + tOnlyPos.x + '" y="' + (tOnlyPos.y+6) + '" style="' + textStyle(state.fontSize+2, 800, 'middle', tColor) + '">' + formatCount(tOnlyCount, unionTotal) + '</text>');
+  }
+
+  var svg = '<svg viewBox="0 0 ' + width + ' ' + height + '" width="100%" height="580" xmlns="http://www.w3.org/2000/svg">' + parts.join('') + '</svg>';
+  document.getElementById('vennContainer').innerHTML = svg;
+}
+
 function mixColorsMultiple(hexArray) {
   var r = 0, g = 0, b = 0;
   hexArray.forEach(function(hex) {
